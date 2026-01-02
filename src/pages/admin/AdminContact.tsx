@@ -4,6 +4,7 @@ import { useAdmin } from '@/hooks/useAdmin';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import AdminLoadingSpinner from '@/components/admin/AdminLoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -31,8 +32,10 @@ const AdminContact = () => {
   }, [isAdmin, loading, navigate]);
 
   useEffect(() => {
-    loadMessages();
-  }, []);
+    if (isAdmin) {
+      loadMessages();
+    }
+  }, [isAdmin]);
 
   const loadMessages = async () => {
     const { data } = await supabase
@@ -42,7 +45,8 @@ const AdminContact = () => {
     if (data) setMessages(data);
   };
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSpinner />;
+  if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

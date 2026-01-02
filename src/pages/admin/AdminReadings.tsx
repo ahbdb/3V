@@ -4,6 +4,7 @@ import { useAdmin } from '@/hooks/useAdmin';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import AdminLoadingSpinner from '@/components/admin/AdminLoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -45,8 +46,10 @@ const AdminReadings = () => {
   }, [isAdmin, loading, navigate]);
 
   useEffect(() => {
-    loadReadings();
-  }, []);
+    if (isAdmin) {
+      loadReadings();
+    }
+  }, [isAdmin]);
 
   const loadReadings = async () => {
     const { data } = await supabase
@@ -111,7 +114,8 @@ const AdminReadings = () => {
     setFormData({ day_number: '', date: '', books: '', chapters: '', chapters_count: '', type: 'regular', comment: '' });
   };
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSpinner />;
+  if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

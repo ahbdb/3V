@@ -4,6 +4,7 @@ import { useAdmin } from '@/hooks/useAdmin';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import AdminLoadingSpinner from '@/components/admin/AdminLoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -32,8 +33,10 @@ const AdminPrayers = () => {
   }, [isAdmin, loading, navigate]);
 
   useEffect(() => {
-    loadPrayers();
-  }, []);
+    if (isAdmin) {
+      loadPrayers();
+    }
+  }, [isAdmin]);
 
   const loadPrayers = async () => {
     const { data } = await supabase
@@ -51,7 +54,8 @@ const AdminPrayers = () => {
     }
   };
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSpinner />;
+  if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

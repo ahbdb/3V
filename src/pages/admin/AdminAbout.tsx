@@ -3,6 +3,7 @@ import { useAdmin } from '@/hooks/useAdmin';
 import { useEffect } from 'react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import AdminLoadingSpinner from '@/components/admin/AdminLoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Info } from 'lucide-react';
@@ -15,7 +16,8 @@ const AdminAbout = () => {
     if (!loading && !isAdmin) navigate('/');
   }, [isAdmin, loading, navigate]);
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSpinner />;
+  if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

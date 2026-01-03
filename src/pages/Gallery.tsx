@@ -1,18 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Users, MapPin, Play, Image as ImageIcon, Filter, X } from 'lucide-react';
+import { Filter, X, Image as ImageIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import galleryRetreat from '@/assets/gallery-retreat.jpg';
-import activityConference from '@/assets/activity-conference.jpg';
-import activityBibleStudy from '@/assets/activity-bible-study.jpg';
-import activityCreative from '@/assets/activity-creative.jpg';
-import activityCommunity from '@/assets/activity-community.jpg';
-import activityMeditation from '@/assets/activity-meditation.jpg';
+
+interface GalleryImage {
+  id: string;
+  title: string;
+  description: string | null;
+  image_url: string;
+  category: string;
+}
 
 const Gallery = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedMedia, setSelectedMedia] = useState<any>(null);
+  const [selectedMedia, setSelectedMedia] = useState<GalleryImage | null>(null);
+  const [galleryItems, setGalleryItems] = useState<GalleryImage[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const categories = [
     { id: 'all', name: 'Tout' },
@@ -20,122 +26,60 @@ const Gallery = () => {
     { id: 'retraites', name: 'Retraites' },
     { id: 'ateliers', name: 'Ateliers' },
     { id: 'communaute', name: 'Vie communautaire' },
-    { id: 'projets', name: 'Projets' }
+    { id: 'projets', name: 'Projets' },
+    { id: 'general', name: 'Général' }
   ];
 
-  const galleryItems = [
-    {
-      id: 1,
-      type: 'image',
-      title: 'Retraite spirituelle d\'Automne',
-      category: 'retraites',
-      date: '15 Oct 2024',
-      location: 'Monastère Sainte-Marie',
-      participants: 25,
-      description: 'Trois jours de silence, prière et méditation dans un cadre paisible.',
-      thumbnail: galleryRetreat,
-      media: galleryRetreat
-    },
-    {
-      id: 2,
-      type: 'video',
-      title: 'Conférence : La spiritualité au quotidien',
-      category: 'conferences',
-      date: '20 Nov 2024',
-      location: 'Salle Saint-Paul',
-      participants: 85,
-      description: 'Comment intégrer la prière et la méditation dans notre vie moderne.',
-      thumbnail: activityConference,
-      media: activityConference,
-      duration: '1h 15min'
-    },
-    {
-      id: 3,
-      type: 'image',
-      title: 'Atelier de calligraphie sacrée',
-      category: 'ateliers',
-      date: '05 Nov 2024',
-      location: 'Atelier d\'art communautaire',
-      participants: 12,
-      description: 'Apprentissage de l\'art de la calligraphie biblique.',
-      thumbnail: activityCreative,
-      media: activityCreative
-    },
-    {
-      id: 4,
-      type: 'video',
-      title: 'Collecte de Noël pour les démunis',
-      category: 'projets',
-      date: '25 Dec 2024',
-      location: 'Centre-ville',
-      participants: 67,
-      description: 'Action caritative de distribution de repas et cadeaux.',
-      thumbnail: activityCommunity,
-      media: activityCommunity,
-      duration: '8min'
-    },
-    {
-      id: 5,
-      type: 'image',
-      title: 'Étude biblique - Évangile de Matthieu',
-      category: 'ateliers',
-      date: '18 Nov 2024',
-      location: 'Bibliothèque paroissiale',
-      participants: 30,
-      description: 'Exploration approfondie du premier Évangile.',
-      thumbnail: activityBibleStudy,
-      media: activityBibleStudy
-    },
-    {
-      id: 6,
-      type: 'image',
-      title: 'Assemblée générale annuelle',
-      category: 'communaute',
-      date: '10 Jan 2024',
-      location: 'Centre communautaire',
-      participants: 120,
-      description: 'Rencontre annuelle des membres de l\'association.',
-      thumbnail: activityConference,
-      media: activityConference
-    },
-    {
-      id: 7,
-      type: 'video',
-      title: 'Méditation guidée en pleine nature',
-      category: 'retraites',
-      date: '22 Sep 2024',
-      location: 'Forêt de Fontainebleau',
-      participants: 18,
-      description: 'Méditation contemplative dans la création divine.',
-      thumbnail: activityMeditation,
-      media: activityMeditation,
-      duration: '45min'
-    },
-    {
-      id: 8,
-      type: 'image',
-      title: 'Groupe de prière hebdomadaire',
-      category: 'communaute',
-      date: '28 Nov 2024',
-      location: 'Chapelle Sainte-Thérèse',
-      participants: 35,
-      description: 'Moment de prière communautaire et d\'intercession.',
-      thumbnail: activityConference,
-      media: activityConference
+  useEffect(() => {
+    loadGallery();
+  }, []);
+
+  const loadGallery = async () => {
+    const { data } = await supabase
+      .from('gallery_images')
+      .select('*')
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true });
+    
+    if (data && data.length > 0) {
+      setGalleryItems(data);
+    } else {
+      // Données par défaut si pas d'images dans la base
+      setGalleryItems([
+        {
+          id: 'default-1',
+          title: 'Retraite spirituelle',
+          description: 'Moments de partage et de prière communautaire.',
+          image_url: galleryRetreat,
+          category: 'retraites'
+        }
+      ]);
     }
-  ];
+    setLoading(false);
+  };
 
   const filteredItems = selectedCategory === 'all' 
     ? galleryItems 
     : galleryItems.filter(item => item.category === selectedCategory);
 
-  const openModal = (item: any) => {
+  const openModal = (item: GalleryImage) => {
     setSelectedMedia(item);
   };
 
   const closeModal = () => {
     setSelectedMedia(null);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen">
+        <Navigation />
+        <main className="pt-16 flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -187,62 +131,27 @@ const Gallery = () => {
                     className="bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group cursor-pointer animate-fade-in-up"
                     onClick={() => openModal(item)}
                   >
-                    <div className="relative h-48 overflow-hidden">
+                    <div className="relative aspect-square overflow-hidden">
                       <img 
-                        src={item.thumbnail} 
+                        src={item.image_url} 
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="relative z-10 text-center">
-                          {item.type === 'video' ? (
-                            <div className="relative">
-                              <div className="bg-white/20 backdrop-blur-sm rounded-full p-4">
-                                <Play className="w-12 h-12 text-white drop-shadow-lg" />
-                              </div>
-                              {item.duration && (
-                                <Badge className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-black/70 text-white text-xs">
-                                  {item.duration}
-                                </Badge>
-                              )}
-                            </div>
-                          ) : null}
-                        </div>
+                      <div className="absolute bottom-4 left-4 right-4">
+                        <h3 className="text-lg font-playfair font-semibold text-white">
+                          {item.title}
+                        </h3>
+                        {item.description && (
+                          <p className="text-sm text-white/80 line-clamp-2 mt-1">
+                            {item.description}
+                          </p>
+                        )}
                       </div>
-                      <div className="absolute top-3 right-3 z-20">
-                        <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm">
-                          {item.type === 'video' ? 'Vidéo' : 'Photo'}
+                      <div className="absolute top-3 right-3">
+                        <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm capitalize">
+                          {item.category}
                         </Badge>
-                      </div>
-                    </div>
-                    
-                    <div className="p-6">
-                      <h3 className="text-lg font-playfair font-semibold text-primary mb-3 leading-tight">
-                        {item.title}
-                      </h3>
-                      
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {item.description}
-                      </p>
-                      
-                      <div className="space-y-2">
-                        <div className="flex items-center text-sm text-muted-foreground">
-                          <Calendar className="w-4 h-4 mr-2 text-primary" />
-                          {new Date(item.date).toLocaleDateString('fr-FR', {
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric'
-                          })}
-                        </div>
-                        <div className="flex items-center text-sm text-muted-foreground">
-                          <MapPin className="w-4 h-4 mr-2 text-primary" />
-                          {item.location}
-                        </div>
-                        <div className="flex items-center text-sm text-muted-foreground">
-                          <Users className="w-4 h-4 mr-2 text-primary" />
-                          {item.participants} participants
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -253,7 +162,7 @@ const Gallery = () => {
                 <div className="text-center py-16">
                   <ImageIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
-                    Aucun média trouvé
+                    Aucune image trouvée
                   </h3>
                   <p className="text-muted-foreground">
                     Essayez de sélectionner une autre catégorie
@@ -278,24 +187,11 @@ const Gallery = () => {
                   <X className="w-4 h-4" />
                 </Button>
                 
-                <div className="h-96 relative overflow-hidden">
-                  <img 
-                    src={selectedMedia.media} 
-                    alt={selectedMedia.title}
-                    className="w-full h-full object-cover"
-                  />
-                  {selectedMedia.type === 'video' && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                      <div className="text-center">
-                        <div className="bg-white/20 backdrop-blur-sm rounded-full p-8 mb-4 inline-block">
-                          <Play className="w-16 h-16 text-white" />
-                        </div>
-                        <p className="text-white text-lg font-semibold">Lecteur vidéo</p>
-                        <p className="text-white/80">Durée: {selectedMedia.duration}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <img 
+                  src={selectedMedia.image_url} 
+                  alt={selectedMedia.title}
+                  className="w-full max-h-[70vh] object-contain bg-black"
+                />
               </div>
               
               <div className="p-6">
@@ -303,24 +199,11 @@ const Gallery = () => {
                   {selectedMedia.title}
                 </h3>
                 
-                <p className="text-muted-foreground mb-4 leading-relaxed">
-                  {selectedMedia.description}
-                </p>
-                
-                <div className="grid md:grid-cols-3 gap-4 text-sm">
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-2 text-primary" />
-                    <span>{new Date(selectedMedia.date).toLocaleDateString('fr-FR')}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <MapPin className="w-4 h-4 mr-2 text-primary" />
-                    <span>{selectedMedia.location}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Users className="w-4 h-4 mr-2 text-primary" />
-                    <span>{selectedMedia.participants} participants</span>
-                  </div>
-                </div>
+                {selectedMedia.description && (
+                  <p className="text-muted-foreground leading-relaxed">
+                    {selectedMedia.description}
+                  </p>
+                )}
               </div>
             </div>
           </div>

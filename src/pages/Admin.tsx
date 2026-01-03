@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAdmin } from '@/hooks/useAdmin';
+import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { 
   Home, Info, Calendar, BookOpen, MessageSquare, 
   Image, HelpCircle, Mail, Bot, Settings, Users, Shield
@@ -23,15 +23,45 @@ const adminSections = [
   { title: 'Utilisateurs', description: 'Gérer les utilisateurs', icon: Users, path: '/admin/users' },
 ];
 
+interface Stats {
+  users: number;
+  readings: number;
+  prayers: number;
+  messages: number;
+}
+
 const Admin = () => {
   const navigate = useNavigate();
   const { user, isAdmin, loading } = useAdmin();
+  const [stats, setStats] = useState<Stats>({ users: 0, readings: 0, prayers: 0, messages: 0 });
 
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
       navigate('/');
     }
   }, [user, isAdmin, loading, navigate]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadStats();
+    }
+  }, [isAdmin]);
+
+  const loadStats = async () => {
+    const [usersRes, readingsRes, prayersRes, messagesRes] = await Promise.all([
+      supabase.from('profiles').select('*', { count: 'exact', head: true }),
+      supabase.from('biblical_readings').select('*', { count: 'exact', head: true }),
+      supabase.from('prayer_requests').select('*', { count: 'exact', head: true }),
+      supabase.from('contact_messages').select('*', { count: 'exact', head: true })
+    ]);
+    
+    setStats({
+      users: usersRes.count || 0,
+      readings: readingsRes.count || 0,
+      prayers: prayersRes.count || 0,
+      messages: messagesRes.count || 0
+    });
+  };
 
   if (loading) {
     return (
@@ -85,19 +115,19 @@ const Admin = () => {
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-background p-4 rounded-lg">
-              <p className="text-2xl font-bold text-primary">--</p>
+              <p className="text-2xl font-bold text-primary">{stats.users}</p>
               <p className="text-sm text-muted-foreground">Utilisateurs</p>
             </div>
             <div className="bg-background p-4 rounded-lg">
-              <p className="text-2xl font-bold text-primary">--</p>
+              <p className="text-2xl font-bold text-primary">{stats.readings}</p>
               <p className="text-sm text-muted-foreground">Lectures</p>
             </div>
             <div className="bg-background p-4 rounded-lg">
-              <p className="text-2xl font-bold text-primary">--</p>
+              <p className="text-2xl font-bold text-primary">{stats.prayers}</p>
               <p className="text-sm text-muted-foreground">Prières</p>
             </div>
             <div className="bg-background p-4 rounded-lg">
-              <p className="text-2xl font-bold text-primary">--</p>
+              <p className="text-2xl font-bold text-primary">{stats.messages}</p>
               <p className="text-sm text-muted-foreground">Messages</p>
             </div>
           </div>

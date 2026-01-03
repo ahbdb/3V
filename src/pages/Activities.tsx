@@ -1,18 +1,49 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, MapPin, Users, Clock, Search, Filter, Heart, Book, Users2, Paintbrush, Globe, MessageSquare, HandHeart } from 'lucide-react';
+import ActivityRegistrationModal from '@/components/ActivityRegistrationModal';
+import { supabase } from '@/integrations/supabase/client';
 import activityConference from '@/assets/activity-conference.jpg';
 import activityMeditation from '@/assets/activity-meditation.jpg';
 import activityBibleStudy from '@/assets/activity-bible-study.jpg';
 import activityCommunity from '@/assets/activity-community.jpg';
 import activityCreative from '@/assets/activity-creative.jpg';
 
+interface Activity {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  date: string;
+  time: string;
+  location: string;
+  max_participants: number;
+  price: string;
+  image_url: string | null;
+  is_published: boolean;
+}
+
+const defaultImages: Record<string, string> = {
+  'conferences': activityConference,
+  'bien-etre': activityMeditation,
+  'etudes': activityBibleStudy,
+  'projets': activityCommunity,
+  'discussions': activityConference,
+  'creativite': activityCreative,
+  'culturel': activityCommunity,
+};
+
 const Activities = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [registrationCounts, setRegistrationCounts] = useState<Record<string, number>>({});
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const categories = [
     { id: 'all', name: 'Toutes', icon: Globe },
@@ -25,92 +56,45 @@ const Activities = () => {
     { id: 'culturel', name: 'Événements culturels', icon: Users2 }
   ];
 
-  const activities = [
-    {
-      id: 1,
-      title: 'La spiritualité au quotidien',
-      category: 'conferences',
-      date: '15 Dec 2024',
-      time: '14h00',
-      location: 'Salle Saint-Paul',
-      participants: 45,
-      maxParticipants: 80,
-      description: 'Intégrer la prière, la méditation et la bienveillance dans la vie de tous les jours, en s\'inspirant des Écritures.',
-      image: activityConference,
-      price: 'Gratuit',
-      status: 'open'
-    },
-    {
-      id: 2,
-      title: 'Méditation et Pleine Conscience',
-      category: 'bien-etre',
-      date: '20 Dec 2024',
-      time: '19h00',
-      location: 'Jardin de la Paix',
-      participants: 12,
-      maxParticipants: 20,
-      description: 'Pratiquer la pleine conscience et la respiration pour calmer l\'esprit et se rapprocher de Dieu.',
-      image: activityMeditation,
-      price: 'Gratuit',
-      status: 'open'
-    },
-    {
-      id: 3,
-      title: 'Étude du livre de Matthieu',
-      category: 'etudes',
-      date: '22 Dec 2024',
-      time: '16h30',
-      location: 'Bibliothèque paroissiale',
-      participants: 28,
-      maxParticipants: 30,
-      description: 'Exploration approfondie de l\'Évangile selon saint Matthieu dans le contexte de l\'année liturgique A.',
-      image: activityBibleStudy,
-      price: 'Gratuit',
-      status: 'almost-full'
-    },
-    {
-      id: 4,
-      title: 'Collecte pour les plus démunis',
-      category: 'projets',
-      date: '25 Dec 2024',
-      time: '10h00',
-      location: 'Centre-ville',
-      participants: 67,
-      maxParticipants: 100,
-      description: 'Action caritative de Noël pour soutenir les familles en difficulté de notre communauté.',
-      image: activityCommunity,
-      price: 'Gratuit',
-      status: 'open'
-    },
-    {
-      id: 5,
-      title: 'Groupe de discussion : Relations interpersonnelles',
-      category: 'discussions',
-      date: '28 Dec 2024',
-      time: '15h00',
-      location: 'Salon communautaire',
-      participants: 15,
-      maxParticipants: 25,
-      description: 'Explorer la communication, le pardon et l\'amour fraternel, guidés par les valeurs bibliques.',
-      image: activityConference,
-      price: 'Gratuit',
-      status: 'open'
-    },
-    {
-      id: 6,
-      title: 'Atelier de calligraphie sacrée',
-      category: 'creativite',
-      date: '02 Jan 2025',
-      time: '14h00',
-      location: 'Atelier d\'art',
-      participants: 8,
-      maxParticipants: 15,
-      description: 'Exprimer sa spiritualité à travers l\'art de la calligraphie en transcrivant des versets bibliques.',
-      image: activityCreative,
-      price: '15€',
-      status: 'open'
+  useEffect(() => {
+    loadActivities();
+  }, []);
+
+  const loadActivities = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('activities')
+      .select('*')
+      .eq('is_published', true)
+      .order('date', { ascending: true });
+    
+    if (data && !error) {
+      setActivities(data);
+      // Charger le nombre d'inscriptions pour chaque activité
+      const counts: Record<string, number> = {};
+      for (const activity of data) {
+        const { count } = await supabase
+          .from('activity_registrations')
+          .select('*', { count: 'exact', head: true })
+          .eq('activity_name', activity.title);
+        counts[activity.id] = count || 0;
+      }
+      setRegistrationCounts(counts);
     }
-  ];
+    setLoading(false);
+  };
+
+  const getActivityImage = (activity: Activity) => {
+    if (activity.image_url) return activity.image_url;
+    return defaultImages[activity.category] || activityConference;
+  };
+
+  const getActivityStatus = (activity: Activity) => {
+    const count = registrationCounts[activity.id] || 0;
+    if (count >= activity.max_participants) return 'full';
+    if (count >= activity.max_participants * 0.9) return 'almost-full';
+    return 'open';
+  };
 
   const filteredActivities = activities.filter(activity => {
     const matchesSearch = activity.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -118,6 +102,12 @@ const Activities = () => {
     const matchesCategory = selectedCategory === 'all' || activity.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
+
+  const handleRegister = (activity: Activity) => {
+    setSelectedActivity(activity);
+    setIsModalOpen(true);
+  };
+
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -135,6 +125,14 @@ const Activities = () => {
       case 'full': return 'Complet';
       default: return 'Statut inconnu';
     }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
   };
 
   return (
@@ -195,73 +193,86 @@ const Activities = () => {
         <section className="py-6">
           <div className="container mx-auto px-4">
             <div className="max-w-6xl mx-auto">
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {filteredActivities.map((activity) => (
-                  <div key={activity.id} className="bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group animate-fade-in-up">
-                    <div className="h-48 relative overflow-hidden">
-                      <img 
-                        src={activity.image} 
-                        alt={activity.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
-                      <div className="absolute bottom-4 left-4 z-10">
-                        <div className="flex items-center space-x-2 text-white">
-                          <Calendar className="w-5 h-5" />
-                          <p className="text-sm font-semibold">
-                            {activity.date}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+              {loading ? (
+                <div className="text-center py-16">
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
+                  <p className="text-muted-foreground mt-4">Chargement des activités...</p>
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {filteredActivities.map((activity) => {
+                    const status = getActivityStatus(activity);
+                    const participantCount = registrationCounts[activity.id] || 0;
                     
-                    <div className="p-6">
-                      <div className="flex items-start justify-between mb-3">
-                        <h3 className="text-lg font-playfair font-semibold text-primary leading-tight">
-                          {activity.title}
-                        </h3>
-                        <Badge className={getStatusColor(activity.status)}>
-                          {getStatusText(activity.status)}
-                        </Badge>
-                      </div>
-                      
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
-                        {activity.description}
-                      </p>
-                      
-                      <div className="space-y-2 mb-4">
-                        <div className="flex items-center text-sm text-muted-foreground">
-                          <Clock className="w-4 h-4 mr-2 text-primary" />
-                          {activity.time}
+                    return (
+                      <div key={activity.id} className="bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group animate-fade-in-up">
+                        <div className="h-48 relative overflow-hidden">
+                          <img 
+                            src={getActivityImage(activity)} 
+                            alt={activity.title}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+                          <div className="absolute bottom-4 left-4 z-10">
+                            <div className="flex items-center space-x-2 text-white">
+                              <Calendar className="w-5 h-5" />
+                              <p className="text-sm font-semibold">
+                                {formatDate(activity.date)}
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center text-sm text-muted-foreground">
-                          <MapPin className="w-4 h-4 mr-2 text-primary" />
-                          {activity.location}
-                        </div>
-                        <div className="flex items-center text-sm text-muted-foreground">
-                          <Users className="w-4 h-4 mr-2 text-primary" />
-                          {activity.participants}/{activity.maxParticipants} participants
+                        
+                        <div className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <h3 className="text-lg font-playfair font-semibold text-primary leading-tight">
+                              {activity.title}
+                            </h3>
+                            <Badge className={getStatusColor(status)}>
+                              {getStatusText(status)}
+                            </Badge>
+                          </div>
+                          
+                          <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
+                            {activity.description}
+                          </p>
+                          
+                          <div className="space-y-2 mb-4">
+                            <div className="flex items-center text-sm text-muted-foreground">
+                              <Clock className="w-4 h-4 mr-2 text-primary" />
+                              {activity.time}
+                            </div>
+                            <div className="flex items-center text-sm text-muted-foreground">
+                              <MapPin className="w-4 h-4 mr-2 text-primary" />
+                              {activity.location}
+                            </div>
+                            <div className="flex items-center text-sm text-muted-foreground">
+                              <Users className="w-4 h-4 mr-2 text-primary" />
+                              {participantCount}/{activity.max_participants} participants
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="text-lg font-semibold text-primary">
+                              {activity.price}
+                            </span>
+                            <Button 
+                              size="sm" 
+                              className="divine-glow"
+                              disabled={status === 'full'}
+                              onClick={() => handleRegister(activity)}
+                            >
+                              {status === 'full' ? 'Complet' : 'S\'inscrire'}
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <span className="text-lg font-semibold text-primary">
-                          {activity.price}
-                        </span>
-                        <Button 
-                          size="sm" 
-                          className="divine-glow"
-                          disabled={activity.status === 'full'}
-                        >
-                          {activity.status === 'full' ? 'Complet' : 'S\'inscrire'}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
 
-              {filteredActivities.length === 0 && (
+              {!loading && filteredActivities.length === 0 && (
                 <div className="text-center py-16">
                   <Filter className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
@@ -276,6 +287,17 @@ const Activities = () => {
           </div>
         </section>
       </main>
+
+      <ActivityRegistrationModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedActivity(null);
+          loadActivities(); // Recharger pour mettre à jour le compteur
+        }}
+        activityName={selectedActivity?.title || ''}
+        activityId={selectedActivity?.id}
+      />
     </div>
   );
 };

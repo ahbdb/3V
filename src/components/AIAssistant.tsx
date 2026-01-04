@@ -3,10 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Bot, User, RefreshCw, Loader2 } from 'lucide-react';
+import { Send, User, RefreshCw, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import logo3v from '@/assets/logo-3v.png';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -129,13 +130,17 @@ export const AIAssistant = () => {
     );
   }
 
+  const LogoIcon = ({ className }: { className?: string }) => (
+    <img src={logo3v} alt="3V" className={className} />
+  );
+
   return (
     <Card className="h-full flex flex-col overflow-hidden border">
       <CardHeader className="border-b p-3 md:p-4 flex-shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 md:gap-3">
-            <div className="p-2 bg-primary rounded-lg">
-              <Bot className="w-4 h-4 md:w-5 md:h-5 text-primary-foreground" />
+            <div className="p-1.5 bg-primary/10 rounded-lg">
+              <LogoIcon className="w-6 h-6 md:w-8 md:h-8 object-contain" />
             </div>
             <div>
               <h2 className="font-semibold text-primary text-sm md:text-base">Assistant Spirituel 3V</h2>
@@ -156,7 +161,7 @@ export const AIAssistant = () => {
           <div className="space-y-3 md:space-y-4">
             {messages.length === 0 && (
               <div className="text-center py-8 md:py-12">
-                <Bot className="w-10 h-10 md:w-12 md:h-12 text-primary mx-auto mb-3 md:mb-4" />
+                <LogoIcon className="w-12 h-12 md:w-16 md:h-16 mx-auto mb-3 md:mb-4 object-contain" />
                 <h3 className="text-base md:text-lg font-semibold text-primary mb-2">
                   {user ? `Bienvenue, ${user.email?.split('@')[0]} !` : 'Bienvenue !'}
                 </h3>
@@ -180,8 +185,8 @@ export const AIAssistant = () => {
                 }`}
               >
                 {message.role === 'assistant' && (
-                  <div className="bg-primary rounded-lg w-7 h-7 md:w-8 md:h-8 flex items-center justify-center flex-shrink-0">
-                    <Bot className="w-3 h-3 md:w-4 md:h-4 text-primary-foreground" />
+                  <div className="bg-primary/10 rounded-lg w-7 h-7 md:w-8 md:h-8 flex items-center justify-center flex-shrink-0 p-1">
+                    <LogoIcon className="w-full h-full object-contain" />
                   </div>
                 )}
                 <div
@@ -203,8 +208,8 @@ export const AIAssistant = () => {
 
             {isLoading && (
               <div className="flex gap-2 md:gap-3 justify-start">
-                <div className="bg-primary rounded-lg w-7 h-7 md:w-8 md:h-8 flex items-center justify-center flex-shrink-0">
-                  <Bot className="w-3 h-3 md:w-4 md:h-4 text-primary-foreground" />
+                <div className="bg-primary/10 rounded-lg w-7 h-7 md:w-8 md:h-8 flex items-center justify-center flex-shrink-0 p-1">
+                  <LogoIcon className="w-full h-full object-contain" />
                 </div>
                 <div className="bg-muted rounded-lg p-2.5 md:p-3">
                   <div className="flex gap-1">

@@ -1,12 +1,16 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { countries, getCountriesSorted, findCountryByDialCode, type Country } from '@/data/countries';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ActivityRegistrationModalProps {
   isOpen: boolean;
@@ -15,21 +19,27 @@ interface ActivityRegistrationModalProps {
   activityId?: string;
 }
 
-const countryCodes = [
-  { code: '+237', country: 'Cameroun' },
-  { code: '+33', country: 'France' },
-  { code: '+1', country: 'USA/Canada' },
-  { code: '+32', country: 'Belgique' },
-  { code: '+41', country: 'Suisse' },
-  { code: '+225', country: 'Côte d\'Ivoire' },
-  { code: '+221', country: 'Sénégal' },
-];
-
-const ActivityRegistrationModal = ({ isOpen, onClose, activityName, activityId }: ActivityRegistrationModalProps) => {
+const ActivityRegistrationModal = ({ isOpen, onClose, activityName }: ActivityRegistrationModalProps) => {
   const { user } = useAuth();
-  const [phoneCountryCode, setPhoneCountryCode] = useState('+237');
+  const [selectedCountry, setSelectedCountry] = useState<Country>(
+    findCountryByDialCode('+237') || countries[0]
+  );
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const sortedCountries = useMemo(() => getCountriesSorted(), []);
+
+  const filteredCountries = useMemo(() => {
+    if (!searchQuery) return sortedCountries;
+    const query = searchQuery.toLowerCase();
+    return sortedCountries.filter(
+      c => c.name.toLowerCase().includes(query) || 
+           c.dialCode.includes(query) ||
+           c.code.toLowerCase().includes(query)
+    );
+  }, [sortedCountries, searchQuery]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +62,7 @@ const ActivityRegistrationModal = ({ isOpen, onClose, activityName, activityId }
         .insert({
           user_id: user.id,
           activity_name: activityName,
-          phone_country_code: phoneCountryCode,
+          phone_country_code: selectedCountry.dialCode,
           phone_number: phoneNumber.trim()
         });
 
@@ -102,18 +112,58 @@ const ActivityRegistrationModal = ({ isOpen, onClose, activityName, activityId }
             <div>
               <Label htmlFor="phone">Numéro de téléphone</Label>
               <div className="flex gap-2 mt-1">
-                <Select value={phoneCountryCode} onValueChange={setPhoneCountryCode}>
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {countryCodes.map((country) => (
-                      <SelectItem key={country.code} value={country.code}>
-                        {country.code} {country.country}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={open} onOpenChange={setOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={open}
+                      className="w-[140px] justify-between px-2"
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span className="text-lg">{selectedCountry.flag}</span>
+                        <span className="text-sm">{selectedCountry.dialCode}</span>
+                      </span>
+                      <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput 
+                        placeholder="Rechercher un pays..." 
+                        value={searchQuery}
+                        onValueChange={setSearchQuery}
+                      />
+                      <CommandList className="max-h-[300px]">
+                        <CommandEmpty>Aucun pays trouvé.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredCountries.map((country) => (
+                            <CommandItem
+                              key={country.code}
+                              value={country.code}
+                              onSelect={() => {
+                                setSelectedCountry(country);
+                                setOpen(false);
+                                setSearchQuery('');
+                              }}
+                              className="flex items-center gap-2"
+                            >
+                              <span className="text-xl">{country.flag}</span>
+                              <span className="flex-1 truncate">{country.name}</span>
+                              <span className="text-muted-foreground text-sm">{country.dialCode}</span>
+                              <Check
+                                className={cn(
+                                  "h-4 w-4",
+                                  selectedCountry.code === country.code ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
                 <Input
                   id="phone"
                   type="tel"

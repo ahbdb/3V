@@ -3,7 +3,8 @@ import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, MapPin, Users, Clock, Search, Filter, Heart, Book, Users2, Paintbrush, Globe, MessageSquare, HandHeart } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Calendar, MapPin, Users, Clock, Search, Filter, Heart, Book, Users2, Paintbrush, Globe, MessageSquare, HandHeart, CheckCircle } from 'lucide-react';
 import ActivityRegistrationModal from '@/components/ActivityRegistrationModal';
 import { supabase } from '@/integrations/supabase/client';
 import activityConference from '@/assets/activity-conference.jpg';
@@ -89,6 +90,17 @@ const Activities = () => {
     return defaultImages[activity.category] || activityConference;
   };
 
+  const getActivityTimeStatus = (activity: Activity) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const activityDate = new Date(activity.date);
+    activityDate.setHours(0, 0, 0, 0);
+    
+    if (activityDate < today) return 'past';
+    if (activityDate.getTime() === today.getTime()) return 'today';
+    return 'upcoming';
+  };
+
   const getActivityStatus = (activity: Activity) => {
     const count = registrationCounts[activity.id] || 0;
     if (count >= activity.max_participants) return 'full';
@@ -96,7 +108,18 @@ const Activities = () => {
     return 'open';
   };
 
-  const filteredActivities = activities.filter(activity => {
+  // Séparer les activités passées et à venir
+  const upcomingActivities = activities.filter(a => getActivityTimeStatus(a) !== 'past');
+  const pastActivities = activities.filter(a => getActivityTimeStatus(a) === 'past');
+
+  const filteredUpcomingActivities = upcomingActivities.filter(activity => {
+    const matchesSearch = activity.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         activity.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === 'all' || activity.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const filteredPastActivities = pastActivities.filter(activity => {
     const matchesSearch = activity.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          activity.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || activity.category === selectedCategory;
@@ -107,7 +130,6 @@ const Activities = () => {
     setSelectedActivity(activity);
     setIsModalOpen(true);
   };
-
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -133,6 +155,102 @@ const Activities = () => {
       month: 'short',
       year: 'numeric'
     });
+  };
+
+  const renderActivityCard = (activity: Activity, isPast: boolean = false) => {
+    const status = getActivityStatus(activity);
+    const timeStatus = getActivityTimeStatus(activity);
+    const participantCount = registrationCounts[activity.id] || 0;
+    
+    return (
+      <div 
+        key={activity.id} 
+        className={`bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group animate-fade-in-up ${isPast ? 'opacity-70' : ''}`}
+      >
+        <div className="h-48 relative overflow-hidden">
+          <img 
+            src={getActivityImage(activity)} 
+            alt={activity.title}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+          <div className="absolute bottom-4 left-4 z-10">
+            <div className="flex items-center space-x-2 text-white">
+              <Calendar className="w-5 h-5" />
+              <p className="text-sm font-semibold">
+                {formatDate(activity.date)}
+              </p>
+            </div>
+          </div>
+          {timeStatus === 'today' && (
+            <div className="absolute top-4 right-4 z-10">
+              <Badge className="bg-green-500 text-white animate-pulse">
+                <Clock className="w-3 h-3 mr-1" /> Aujourd'hui
+              </Badge>
+            </div>
+          )}
+          {isPast && (
+            <div className="absolute top-4 right-4 z-10">
+              <Badge variant="secondary">
+                <CheckCircle className="w-3 h-3 mr-1" /> Terminée
+              </Badge>
+            </div>
+          )}
+        </div>
+        
+        <div className="p-6">
+          <div className="flex items-start justify-between mb-3">
+            <h3 className="text-lg font-playfair font-semibold text-primary leading-tight">
+              {activity.title}
+            </h3>
+            {!isPast && (
+              <Badge className={getStatusColor(status)}>
+                {getStatusText(status)}
+              </Badge>
+            )}
+          </div>
+          
+          <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
+            {activity.description}
+          </p>
+          
+          <div className="space-y-2 mb-4">
+            <div className="flex items-center text-sm text-muted-foreground">
+              <Clock className="w-4 h-4 mr-2 text-primary" />
+              {activity.time}
+            </div>
+            <div className="flex items-center text-sm text-muted-foreground">
+              <MapPin className="w-4 h-4 mr-2 text-primary" />
+              {activity.location}
+            </div>
+            <div className="flex items-center text-sm text-muted-foreground">
+              <Users className="w-4 h-4 mr-2 text-primary" />
+              {participantCount}/{activity.max_participants} participants
+            </div>
+          </div>
+          
+          <div className="flex items-center justify-between">
+            <span className="text-lg font-semibold text-primary">
+              {activity.price}
+            </span>
+            {!isPast ? (
+              <Button 
+                size="sm" 
+                className="divine-glow"
+                disabled={status === 'full'}
+                onClick={() => handleRegister(activity)}
+              >
+                {status === 'full' ? 'Complet' : 'S\'inscrire'}
+              </Button>
+            ) : (
+              <Badge variant="outline" className="text-muted-foreground">
+                Événement passé
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -189,7 +307,7 @@ const Activities = () => {
           </div>
         </section>
 
-        {/* Activities Grid */}
+        {/* Activities */}
         <section className="py-6">
           <div className="container mx-auto px-4">
             <div className="max-w-6xl mx-auto">
@@ -199,89 +317,54 @@ const Activities = () => {
                   <p className="text-muted-foreground mt-4">Chargement des activités...</p>
                 </div>
               ) : (
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {filteredActivities.map((activity) => {
-                    const status = getActivityStatus(activity);
-                    const participantCount = registrationCounts[activity.id] || 0;
-                    
-                    return (
-                      <div key={activity.id} className="bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group animate-fade-in-up">
-                        <div className="h-48 relative overflow-hidden">
-                          <img 
-                            src={getActivityImage(activity)} 
-                            alt={activity.title}
-                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
-                          <div className="absolute bottom-4 left-4 z-10">
-                            <div className="flex items-center space-x-2 text-white">
-                              <Calendar className="w-5 h-5" />
-                              <p className="text-sm font-semibold">
-                                {formatDate(activity.date)}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="p-6">
-                          <div className="flex items-start justify-between mb-3">
-                            <h3 className="text-lg font-playfair font-semibold text-primary leading-tight">
-                              {activity.title}
-                            </h3>
-                            <Badge className={getStatusColor(status)}>
-                              {getStatusText(status)}
-                            </Badge>
-                          </div>
-                          
-                          <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
-                            {activity.description}
-                          </p>
-                          
-                          <div className="space-y-2 mb-4">
-                            <div className="flex items-center text-sm text-muted-foreground">
-                              <Clock className="w-4 h-4 mr-2 text-primary" />
-                              {activity.time}
-                            </div>
-                            <div className="flex items-center text-sm text-muted-foreground">
-                              <MapPin className="w-4 h-4 mr-2 text-primary" />
-                              {activity.location}
-                            </div>
-                            <div className="flex items-center text-sm text-muted-foreground">
-                              <Users className="w-4 h-4 mr-2 text-primary" />
-                              {participantCount}/{activity.max_participants} participants
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center justify-between">
-                            <span className="text-lg font-semibold text-primary">
-                              {activity.price}
-                            </span>
-                            <Button 
-                              size="sm" 
-                              className="divine-glow"
-                              disabled={status === 'full'}
-                              onClick={() => handleRegister(activity)}
-                            >
-                              {status === 'full' ? 'Complet' : 'S\'inscrire'}
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                <Tabs defaultValue="upcoming" className="w-full">
+                  <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
+                    <TabsTrigger value="upcoming" className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4" />
+                      À venir ({filteredUpcomingActivities.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="past" className="flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4" />
+                      Passées ({filteredPastActivities.length})
+                    </TabsTrigger>
+                  </TabsList>
 
-              {!loading && filteredActivities.length === 0 && (
-                <div className="text-center py-16">
-                  <Filter className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
-                    Aucune activité trouvée
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Essayez de modifier vos critères de recherche
-                  </p>
-                </div>
+                  <TabsContent value="upcoming">
+                    {filteredUpcomingActivities.length > 0 ? (
+                      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {filteredUpcomingActivities.map((activity) => renderActivityCard(activity, false))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-16">
+                        <Calendar className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
+                          Aucune activité à venir
+                        </h3>
+                        <p className="text-muted-foreground">
+                          De nouvelles activités seront bientôt disponibles
+                        </p>
+                      </div>
+                    )}
+                  </TabsContent>
+
+                  <TabsContent value="past">
+                    {filteredPastActivities.length > 0 ? (
+                      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {filteredPastActivities.map((activity) => renderActivityCard(activity, true))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-16">
+                        <CheckCircle className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
+                          Aucune activité passée
+                        </h3>
+                        <p className="text-muted-foreground">
+                          Les activités terminées s'afficheront ici
+                        </p>
+                      </div>
+                    )}
+                  </TabsContent>
+                </Tabs>
               )}
             </div>
           </div>

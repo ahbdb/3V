@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { ArrowLeft, Image, Plus, Pencil, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Image, Plus, Pencil, Trash2, Upload, X, Loader2 } from 'lucide-react';
 
 interface GalleryImage {
   id: string;
@@ -32,11 +32,11 @@ const AdminGallery = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingImage, setEditingImage] = useState<GalleryImage | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    image_url: '',
     category: 'general',
     sort_order: 0,
     is_published: true
@@ -59,45 +59,54 @@ const AdminGallery = () => {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
     setUploading(true);
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}.${fileExt}`;
-    const filePath = `gallery/${fileName}`;
+    const newUrls: string[] = [];
 
-    const { error: uploadError } = await supabase.storage
-      .from('gallery')
-      .upload(filePath, file);
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${i}.${fileExt}`;
+      const filePath = `gallery/${fileName}`;
 
-    if (uploadError) {
-      toast.error('Erreur lors de l\'upload');
-      setUploading(false);
-      return;
+      const { error: uploadError } = await supabase.storage
+        .from('gallery')
+        .upload(filePath, file);
+
+      if (uploadError) {
+        toast.error(`Erreur lors de l'upload de ${file.name}`);
+        continue;
+      }
+
+      const { data: publicUrl } = supabase.storage
+        .from('gallery')
+        .getPublicUrl(filePath);
+
+      newUrls.push(publicUrl.publicUrl);
     }
 
-    const { data: publicUrl } = supabase.storage
-      .from('gallery')
-      .getPublicUrl(filePath);
-
-    setFormData({...formData, image_url: publicUrl.publicUrl});
+    setUploadedImages(prev => [...prev, ...newUrls]);
     setUploading(false);
-    toast.success('Image uploadée');
+    if (newUrls.length > 0) {
+      toast.success(`${newUrls.length} image(s) uploadée(s)`);
+    }
+  };
+
+  const removeUploadedImage = (index: number) => {
+    setUploadedImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.image_url) {
-      toast.error('Veuillez uploader une image');
-      return;
-    }
-
     if (editingImage) {
+      // Mode édition - une seule image
+      const imageUrl = uploadedImages[0] || editingImage.image_url;
       const { error } = await supabase
         .from('gallery_images')
-        .update(formData)
+        .update({ ...formData, image_url: imageUrl })
         .eq('id', editingImage.id);
       if (error) {
         toast.error('Erreur lors de la modification');
@@ -105,13 +114,29 @@ const AdminGallery = () => {
         toast.success('Image modifiée');
       }
     } else {
+      // Mode ajout - plusieurs images possibles
+      if (uploadedImages.length === 0) {
+        toast.error('Veuillez uploader au moins une image');
+        return;
+      }
+
+      const imagesToInsert = uploadedImages.map((url, index) => ({
+        title: uploadedImages.length === 1 ? formData.title : `${formData.title} ${index + 1}`,
+        description: formData.description,
+        image_url: url,
+        category: formData.category,
+        sort_order: formData.sort_order + index,
+        is_published: formData.is_published
+      }));
+
       const { error } = await supabase
         .from('gallery_images')
-        .insert(formData);
+        .insert(imagesToInsert);
+      
       if (error) {
         toast.error('Erreur lors de l\'ajout');
       } else {
-        toast.success('Image ajoutée');
+        toast.success(`${imagesToInsert.length} image(s) ajoutée(s)`);
       }
     }
     
@@ -125,11 +150,11 @@ const AdminGallery = () => {
     setFormData({
       title: image.title,
       description: image.description || '',
-      image_url: image.image_url,
       category: image.category,
       sort_order: image.sort_order,
       is_published: image.is_published
     });
+    setUploadedImages([image.image_url]);
     setIsDialogOpen(true);
   };
 
@@ -151,7 +176,8 @@ const AdminGallery = () => {
 
   const resetForm = () => {
     setEditingImage(null);
-    setFormData({ title: '', description: '', image_url: '', category: 'general', sort_order: 0, is_published: true });
+    setUploadedImages([]);
+    setFormData({ title: '', description: '', category: 'general', sort_order: 0, is_published: true });
   };
 
   if (loading) return <AdminLoadingSpinner />;
@@ -173,13 +199,13 @@ const AdminGallery = () => {
             <DialogTrigger asChild>
               <Button><Plus className="h-4 w-4 mr-2" /> Ajouter</Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>{editingImage ? 'Modifier' : 'Ajouter'} une image</DialogTitle>
+                <DialogTitle>{editingImage ? 'Modifier' : 'Ajouter'} {editingImage ? 'une image' : 'des images'}</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <Label>Titre</Label>
+                  <Label>Titre {!editingImage && uploadedImages.length > 1 && '(sera numéroté automatiquement)'}</Label>
                   <Input
                     value={formData.title}
                     onChange={(e) => setFormData({...formData, title: e.target.value})}
@@ -195,29 +221,59 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <Label>Image</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      value={formData.image_url}
-                      onChange={(e) => setFormData({...formData, image_url: e.target.value})}
-                      placeholder="URL de l'image ou uploadez"
-                      className="flex-1"
-                    />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      ref={fileInputRef}
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-                      <Upload className="h-4 w-4 mr-2" />
-                      {uploading ? 'Upload...' : 'Upload'}
-                    </Button>
+                  <Label>Images {!editingImage && '(plusieurs fichiers possibles)'}</Label>
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple={!editingImage}
+                        ref={fileInputRef}
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => fileInputRef.current?.click()} 
+                        disabled={uploading}
+                        className="w-full"
+                      >
+                        {uploading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Upload en cours...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            {editingImage ? 'Changer l\'image' : 'Sélectionner des images'}
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    
+                    {uploadedImages.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {uploadedImages.map((url, index) => (
+                          <div key={index} className="relative group">
+                            <img 
+                              src={url} 
+                              alt={`Preview ${index + 1}`} 
+                              className="h-24 w-full object-cover rounded border"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeUploadedImage(index)}
+                              className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {formData.image_url && (
-                    <img src={formData.image_url} alt="Preview" className="mt-2 h-32 object-cover rounded" />
-                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -243,7 +299,9 @@ const AdminGallery = () => {
                   />
                   <Label>Publié</Label>
                 </div>
-                <Button type="submit" className="w-full">{editingImage ? 'Modifier' : 'Ajouter'}</Button>
+                <Button type="submit" className="w-full" disabled={uploading}>
+                  {editingImage ? 'Modifier' : `Ajouter ${uploadedImages.length > 0 ? `(${uploadedImages.length} image${uploadedImages.length > 1 ? 's' : ''})` : ''}`}
+                </Button>
               </form>
             </DialogContent>
           </Dialog>

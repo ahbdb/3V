@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAdmin } from '@/hooks/useAdmin';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
@@ -15,8 +15,9 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { ArrowLeft, Calendar, Plus, Pencil, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, Plus, Pencil, Trash2, Users, Upload, X, Loader2, Clock, CheckCircle, AlertCircle } from 'lucide-react';
 
 interface Activity {
   id: string;
@@ -58,6 +59,9 @@ const AdminActivities = () => {
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -67,7 +71,6 @@ const AdminActivities = () => {
     location: '',
     max_participants: 50,
     price: 'Gratuit',
-    image_url: '',
     is_published: true
   });
 
@@ -98,12 +101,54 @@ const AdminActivities = () => {
     if (data) setRegistrations(data);
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploading(true);
+    const newUrls: string[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${i}.${fileExt}`;
+      const filePath = `activities/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('gallery')
+        .upload(filePath, file);
+
+      if (uploadError) {
+        toast.error(`Erreur lors de l'upload de ${file.name}`);
+        continue;
+      }
+
+      const { data: publicUrl } = supabase.storage
+        .from('gallery')
+        .getPublicUrl(filePath);
+
+      newUrls.push(publicUrl.publicUrl);
+    }
+
+    setUploadedImages(prev => [...prev, ...newUrls]);
+    setUploading(false);
+    if (newUrls.length > 0) {
+      toast.success(`${newUrls.length} image(s) uploadée(s)`);
+    }
+  };
+
+  const removeUploadedImage = (index: number) => {
+    setUploadedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    const imageUrl = uploadedImages.length > 0 ? uploadedImages[0] : null;
+    
     const activityData = {
       ...formData,
-      image_url: formData.image_url || null
+      image_url: imageUrl
     };
 
     if (editingActivity) {
@@ -143,9 +188,9 @@ const AdminActivities = () => {
       location: activity.location,
       max_participants: activity.max_participants,
       price: activity.price,
-      image_url: activity.image_url || '',
       is_published: activity.is_published
     });
+    setUploadedImages(activity.image_url ? [activity.image_url] : []);
     setIsDialogOpen(true);
   };
 
@@ -167,6 +212,7 @@ const AdminActivities = () => {
 
   const resetForm = () => {
     setEditingActivity(null);
+    setUploadedImages([]);
     setFormData({
       title: '',
       description: '',
@@ -176,7 +222,6 @@ const AdminActivities = () => {
       location: '',
       max_participants: 50,
       price: 'Gratuit',
-      image_url: '',
       is_published: true
     });
   };
@@ -184,6 +229,32 @@ const AdminActivities = () => {
   const getRegistrationCount = (activityTitle: string) => {
     return registrations.filter(r => r.activity_name === activityTitle).length;
   };
+
+  const getActivityStatus = (activity: Activity) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const activityDate = new Date(activity.date);
+    activityDate.setHours(0, 0, 0, 0);
+    
+    if (activityDate < today) return 'past';
+    if (activityDate.getTime() === today.getTime()) return 'today';
+    return 'upcoming';
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'past':
+        return <Badge variant="secondary" className="bg-muted text-muted-foreground"><CheckCircle className="h-3 w-3 mr-1" /> Passée</Badge>;
+      case 'today':
+        return <Badge className="bg-green-500 text-white"><Clock className="h-3 w-3 mr-1" /> Aujourd'hui</Badge>;
+      default:
+        return <Badge variant="outline" className="border-primary text-primary"><Calendar className="h-3 w-3 mr-1" /> À venir</Badge>;
+    }
+  };
+
+  // Grouper les activités
+  const pastActivities = activities.filter(a => getActivityStatus(a) === 'past');
+  const upcomingActivities = activities.filter(a => getActivityStatus(a) !== 'past');
 
   if (loading) return <AdminLoadingSpinner />;
   if (!isAdmin) return null;
@@ -200,13 +271,14 @@ const AdminActivities = () => {
           <Calendar className="h-6 w-6" /> Gestion des Activités
         </h1>
 
-        <Tabs defaultValue="activities">
+        <Tabs defaultValue="upcoming">
           <TabsList className="mb-6">
-            <TabsTrigger value="activities">Activités ({activities.length})</TabsTrigger>
+            <TabsTrigger value="upcoming">À venir ({upcomingActivities.length})</TabsTrigger>
+            <TabsTrigger value="past">Passées ({pastActivities.length})</TabsTrigger>
             <TabsTrigger value="registrations">Inscriptions ({registrations.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="activities">
+          <TabsContent value="upcoming">
             <div className="flex justify-end mb-4">
               <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) resetForm(); }}>
                 <DialogTrigger asChild>
@@ -234,6 +306,64 @@ const AdminActivities = () => {
                         required
                       />
                     </div>
+                    
+                    {/* Upload d'images */}
+                    <div>
+                      <Label>Image de l'activité</Label>
+                      <div className="space-y-3">
+                        <div className="flex gap-2">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            ref={fileInputRef}
+                            onChange={handleFileUpload}
+                            className="hidden"
+                          />
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            onClick={() => fileInputRef.current?.click()} 
+                            disabled={uploading}
+                            className="w-full"
+                          >
+                            {uploading ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Upload en cours...
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="h-4 w-4 mr-2" />
+                                Sélectionner une image
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                        
+                        {uploadedImages.length > 0 && (
+                          <div className="grid grid-cols-3 gap-2">
+                            {uploadedImages.map((url, index) => (
+                              <div key={index} className="relative group">
+                                <img 
+                                  src={url} 
+                                  alt={`Preview ${index + 1}`} 
+                                  className="h-24 w-full object-cover rounded border"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeUploadedImage(index)}
+                                  className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label>Catégorie</Label>
@@ -294,14 +424,6 @@ const AdminActivities = () => {
                         />
                       </div>
                     </div>
-                    <div>
-                      <Label>URL de l'image (optionnel)</Label>
-                      <Input
-                        value={formData.image_url}
-                        onChange={(e) => setFormData({...formData, image_url: e.target.value})}
-                        placeholder="https://..."
-                      />
-                    </div>
                     <div className="flex items-center gap-2">
                       <Switch
                         checked={formData.is_published}
@@ -309,7 +431,9 @@ const AdminActivities = () => {
                       />
                       <Label>Publié</Label>
                     </div>
-                    <Button type="submit" className="w-full">{editingActivity ? 'Modifier' : 'Créer'}</Button>
+                    <Button type="submit" className="w-full" disabled={uploading}>
+                      {editingActivity ? 'Modifier' : 'Créer'}
+                    </Button>
                   </form>
                 </DialogContent>
               </Dialog>
@@ -322,6 +446,7 @@ const AdminActivities = () => {
                     <TableRow>
                       <TableHead>Titre</TableHead>
                       <TableHead>Date</TableHead>
+                      <TableHead>Statut</TableHead>
                       <TableHead>Lieu</TableHead>
                       <TableHead>Inscrits</TableHead>
                       <TableHead>Publié</TableHead>
@@ -329,10 +454,11 @@ const AdminActivities = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {activities.map((activity) => (
+                    {upcomingActivities.map((activity) => (
                       <TableRow key={activity.id}>
                         <TableCell className="font-medium">{activity.title}</TableCell>
                         <TableCell>{new Date(activity.date).toLocaleDateString('fr-FR')}</TableCell>
+                        <TableCell>{getStatusBadge(getActivityStatus(activity))}</TableCell>
                         <TableCell>{activity.location}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-1">
@@ -352,6 +478,44 @@ const AdminActivities = () => {
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="past">
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Titre</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Lieu</TableHead>
+                      <TableHead>Participants</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pastActivities.map((activity) => (
+                      <TableRow key={activity.id} className="opacity-70">
+                        <TableCell className="font-medium">{activity.title}</TableCell>
+                        <TableCell>{new Date(activity.date).toLocaleDateString('fr-FR')}</TableCell>
+                        <TableCell>{activity.location}</TableCell>
+                        <TableCell>
+                          <span className="flex items-center gap-1">
+                            <Users className="h-4 w-4" />
+                            {getRegistrationCount(activity.title)}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Button size="sm" variant="destructive" onClick={() => handleDelete(activity.id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}

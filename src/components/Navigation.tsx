@@ -59,7 +59,7 @@ const Navigation = () => {
     { name: 'Forum Prière', href: '/prayer-forum', icon: Heart },
     { name: 'Galerie', href: '/gallery', icon: Camera },
     { name: 'FAQ', href: '/faq', icon: HelpCircle },
-    { name: 'Contact', href: '/contact', icon: Mail },
+    { name: 'Contacts', href: '/contacts', icon: Mail },
   ];
 
   return (
@@ -175,6 +175,19 @@ const Navigation = () => {
                 <div className="border-t border-border/50 pt-4 space-y-2">
                   {user ? (
                     <>
+                      {isAdmin && (
+                        <Button
+                          onClick={() => {
+                            navigate('/admin');
+                            setIsMenuOpen(false);
+                          }}
+                          variant="ghost"
+                          className="w-full justify-start text-primary"
+                        >
+                          <Shield className="w-4 h-4 mr-2" />
+                          Admin
+                        </Button>
+                      )}
                       <Button
                         onClick={() => {
                           navigate('/ai-chat');

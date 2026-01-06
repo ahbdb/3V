@@ -58,8 +58,8 @@ const App = () => {
             <Route path="/biblical-reading" element={<BiblicalReading />} />
             <Route path="/bible-book/:bookId" element={<BibleBookDetail />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/contacts" element={<Contact />} />
             <Route path="/gallery" element={<Gallery />} />
-            <Route path="/faq" element={<FAQ />} />
             <Route path="/install" element={<Install />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/ai-chat" element={<AIChat />} />

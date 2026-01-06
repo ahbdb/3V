@@ -101,9 +101,11 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    // Récupérer le contexte des lectures du jour si disponible
-    let todayReadingContext = '';
+    // Récupérer dynamiquement les données de l'application
+    let appDataContext = '';
+    
     try {
+      // Lecture du jour
       const today = new Date().toISOString().split('T')[0];
       const { data: todayReading } = await supabaseClient
         .from('biblical_readings')
@@ -112,13 +114,89 @@ serve(async (req) => {
         .maybeSingle();
       
       if (todayReading) {
-        todayReadingContext = `\n\nLECTURE DU JOUR (${today}):\n- Livres: ${todayReading.books}\n- Chapitres: ${todayReading.chapters}\n- Commentaire: ${todayReading.comment || 'Aucun commentaire spécifique'}`;
+        appDataContext += `\n\nLECTURE DU JOUR (${today}):\n- Livres: ${todayReading.books}\n- Chapitres: ${todayReading.chapters}\n- Commentaire: ${todayReading.comment || 'Aucun commentaire'}`;
       }
+
+      // Activités à venir
+      const { data: activities } = await supabaseClient
+        .from('activities')
+        .select('title, description, date, time, location, category, price, max_participants')
+        .eq('is_published', true)
+        .gte('date', today)
+        .order('date', { ascending: true })
+        .limit(10);
+      
+      if (activities && activities.length > 0) {
+        appDataContext += `\n\nACTIVITÉS À VENIR (${activities.length}):`;
+        activities.forEach((a, i) => {
+          appDataContext += `\n${i + 1}. "${a.title}" - ${a.date} à ${a.time}`;
+          appDataContext += `\n   Lieu: ${a.location} | Catégorie: ${a.category}`;
+          appDataContext += `\n   Prix: ${a.price || 'Gratuit'} | Max: ${a.max_participants} participants`;
+          appDataContext += `\n   Description: ${a.description.substring(0, 150)}...`;
+        });
+      }
+
+      // FAQ
+      const { data: faqItems } = await supabaseClient
+        .from('faq_items')
+        .select('question, answer, category')
+        .eq('is_published', true)
+        .order('sort_order', { ascending: true })
+        .limit(20);
+      
+      if (faqItems && faqItems.length > 0) {
+        appDataContext += `\n\nFAQ DE L'APPLICATION (${faqItems.length} questions):`;
+        faqItems.forEach((faq, i) => {
+          appDataContext += `\n${i + 1}. Q: ${faq.question}`;
+          appDataContext += `\n   R: ${faq.answer.substring(0, 200)}${faq.answer.length > 200 ? '...' : ''}`;
+        });
+      }
+
+      // Contenu des pages
+      const { data: pageContents } = await supabaseClient
+        .from('page_content')
+        .select('page_key, title, subtitle, content');
+      
+      if (pageContents && pageContents.length > 0) {
+        appDataContext += `\n\nCONTENU DES PAGES:`;
+        pageContents.forEach(page => {
+          appDataContext += `\n- Page "${page.page_key}": ${page.title || 'Sans titre'}`;
+          if (page.subtitle) appDataContext += ` - ${page.subtitle}`;
+        });
+      }
+
+      // Statistiques globales
+      const { count: readingsCount } = await supabaseClient
+        .from('biblical_readings')
+        .select('*', { count: 'exact', head: true });
+      
+      const { count: prayersCount } = await supabaseClient
+        .from('prayer_requests')
+        .select('*', { count: 'exact', head: true });
+      
+      appDataContext += `\n\nSTATISTIQUES DE L'APP:`;
+      appDataContext += `\n- ${readingsCount || 0} lectures bibliques programmées`;
+      appDataContext += `\n- ${prayersCount || 0} intentions de prière partagées`;
+      appDataContext += `\n- ${activities?.length || 0} activités à venir`;
+      appDataContext += `\n- ${faqItems?.length || 0} questions fréquentes`;
+
+      // Pages de l'application
+      appDataContext += `\n\nPAGES DISPONIBLES DANS L'APP:`;
+      appDataContext += `\n- Accueil: Page principale avec présentation de 3V`;
+      appDataContext += `\n- Lecture Biblique: Programme de lecture quotidienne sur 2 ans`;
+      appDataContext += `\n- Activités: Événements communautaires (retraites, études bibliques, etc.)`;
+      appDataContext += `\n- Galerie: Photos des événements et activités`;
+      appDataContext += `\n- Forum de Prière: Partage d'intentions de prière`;
+      appDataContext += `\n- FAQ: Questions fréquemment posées`;
+      appDataContext += `\n- À Propos: Informations sur la mission 3V`;
+      appDataContext += `\n- Contact: Formulaire pour contacter l'équipe`;
+      appDataContext += `\n- Assistant IA: Toi-même, pour répondre aux questions`;
+
     } catch (e) {
-      console.log('Could not fetch today reading:', e);
+      console.log('Error fetching app data:', e);
     }
 
-    const systemPrompt = bibleContext + todayReadingContext;
+    const systemPrompt = bibleContext + appDataContext;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',

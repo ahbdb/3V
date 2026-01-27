@@ -1,0 +1,43 @@
+name: Deploy to Supabase
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/functions/**'
+      - '.github/workflows/deploy-supabase.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Install Supabase CLI
+        run: |
+          npm install -g supabase
+
+      - name: Deploy functions to Supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: kaddsojhnkyfavaulrfc
+        run: |
+          supabase functions deploy ai-chat --project-ref $SUPABASE_PROJECT_ID
+          supabase functions deploy generate-quiz --project-ref $SUPABASE_PROJECT_ID
+          supabase functions deploy evaluate-answer --project-ref $SUPABASE_PROJECT_ID
+          supabase functions deploy submit-contact --project-ref $SUPABASE_PROJECT_ID
+
+      - name: Notify deployment
+        if: success()
+        run: |
+          echo "✅ Successfully deployed all Supabase functions!"
+          echo "AI Chat function updated with new training data"
+
+      - name: Handle deployment error
+        if: failure()
+        run: |
+          echo "❌ Deployment failed"
+          echo "Make sure SUPABASE_ACCESS_TOKEN is configured in GitHub Secrets"

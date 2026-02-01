@@ -170,7 +170,7 @@ const Auth = () => {
           <div className="flex justify-center mb-4">
             <img src={logo3V} alt="3V Logo" className="w-20 h-20 object-contain" />
           </div>
-          <CardTitle className="text-2xl font-playfair">3V - Vérité, Vie, Voie</CardTitle>
+          <CardTitle className="text-2xl font-playfair">3V - Voie, Vérité, Vie</CardTitle>
           <CardDescription>Connectez-vous pour accéder à votre parcours biblique</CardDescription>
         </CardHeader>
         <CardContent>

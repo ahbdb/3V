@@ -65,18 +65,19 @@ export const useAuth = () => {
       }
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // IMPORTANT: keep callback synchronous to avoid auth deadlocks
+      setSession(session);
+      setUser(session?.user ?? null);
+
+      if (session?.user) {
+        setTimeout(() => {
           checkAdminRole(session.user.id, session.user.email);
-        } else {
-          setIsAdmin(false);
-        }
+        }, 0);
+      } else {
+        setIsAdmin(false);
       }
-    );
+    });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -99,18 +100,31 @@ export const useAuth = () => {
     return { error };
   };
 
-  const signUp = async (email: string, password: string, fullName: string) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    fullName: string,
+    phoneCountryCode?: string,
+    phoneNumber?: string
+  ) => {
     const redirectUrl = `${window.location.origin}/`;
-    const { error } = await supabase.auth.signUp({
+    const { error, data } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectUrl,
         data: {
-          full_name: fullName
+          full_name: fullName,
+          phone_country_code: phoneCountryCode || null,
+          phone_number: phoneNumber || null,
         }
       }
     });
+
+    // Ensure user is logged in immediately after signup when email confirmation is disabled
+    if (!error && !data.session) {
+      await supabase.auth.signInWithPassword({ email, password });
+    }
     return { error };
   };
 

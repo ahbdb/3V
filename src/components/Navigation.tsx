@@ -54,6 +54,7 @@ const Navigation = () => {
   const navItems = [
     { name: 'Accueil', href: '/', icon: Cross },
     { name: 'À propos', href: '/about', icon: BookOpen },
+    { name: 'Créateur', href: '/createur', icon: User },
     { name: 'Activités', href: '/activities', icon: Calendar },
     { name: 'Lecture Biblique', href: '/biblical-reading', icon: BookOpen },
     { name: 'Forum Prière', href: '/prayer-forum', icon: Heart },
@@ -80,7 +81,7 @@ const Navigation = () => {
 
           {/* Navigation Desktop */}
           <div className="hidden lg:flex items-center space-x-6">
-            {navItems.slice(0, 6).map((item) => (
+            {navItems.slice(0, 7).map((item) => (
               <Link
                 key={item.name}
                 to={item.href}

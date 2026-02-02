@@ -14,19 +14,54 @@ import {
   LogOut,
   Bot,
   Heart,
-  Shield
+  Shield,
+  Download
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import logo3v from '@/assets/logo-3v.png';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // PWA install prompt
+  useEffect(() => {
+    if (window.matchMedia('(display-mode: standalone)').matches) return;
+
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!deferredPrompt) {
+      navigate('/install');
+      return;
+    }
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setIsInstallable(false);
+    }
+    setDeferredPrompt(null);
+  };
 
   useEffect(() => {
     if (user) {
@@ -94,6 +129,17 @@ const Navigation = () => {
 
           {/* Actions Desktop */}
           <div className="hidden lg:flex items-center space-x-2">
+            {/* Install button */}
+            <Button
+              onClick={handleInstall}
+              variant="ghost"
+              size="sm"
+              className="gap-2 text-secondary"
+            >
+              <Download className="w-4 h-4" />
+              Installer
+            </Button>
+
             {user ? (
               <>
                 {isAdmin && (
@@ -174,6 +220,19 @@ const Navigation = () => {
                   })}
                 </div>
                 <div className="border-t border-border/50 pt-4 space-y-2">
+                  {/* Install button mobile */}
+                  <Button
+                    onClick={() => {
+                      handleInstall();
+                      setIsMenuOpen(false);
+                    }}
+                    variant="ghost"
+                    className="w-full justify-start text-secondary"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Installer l'app
+                  </Button>
+
                   {user ? (
                     <>
                       {isAdmin && (

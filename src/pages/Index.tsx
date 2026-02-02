@@ -1,10 +1,8 @@
+import { useEffect, useState } from 'react';
 import Navigation from '@/components/Navigation';
 import HeroSection from '@/components/HeroSection';
 import MissionSection from '@/components/MissionSection';
 import ProgramSection from '@/components/ProgramSection';
-import { useEffect, useState } from 'react';
-import InstallPromptBanner from '@/components/InstallPromptBanner';
-import PersonalGreeting from '@/components/PersonalGreeting';
 import PostSignupCommunityModal from '@/components/PostSignupCommunityModal';
 
 const Index = () => {
@@ -39,11 +37,7 @@ const Index = () => {
   return (
     <div className="min-h-screen">
       <Navigation />
-      <main className="pt-16">
-        <section className="container mx-auto px-4 pt-6">
-          <InstallPromptBanner />
-          <PersonalGreeting />
-        </section>
+      <main>
         <HeroSection />
         <MissionSection />
         <ProgramSection />

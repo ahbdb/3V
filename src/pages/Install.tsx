@@ -3,6 +3,7 @@ import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Download, Smartphone, CheckCircle, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -234,10 +235,10 @@ const Install = () => {
                 Installez l'application et rejoignez notre communauté spirituelle
               </p>
               <Button asChild size="lg" className="divine-glow">
-                <a href="/">
+                <Link to="/">
                   Retour à l'accueil
                   <ArrowRight className="w-5 h-5 ml-2" />
-                </a>
+                </Link>
               </Button>
             </div>
           </div>

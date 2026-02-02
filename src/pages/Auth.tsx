@@ -62,7 +62,7 @@ const Auth = () => {
     setLoading(true);
 
     try {
-      const { error } = await signIn(email.trim(), password);
+       const { error } = await signIn(email.trim(), password);
 
       if (error) {
         let errorMessage = "Erreur de connexion";
@@ -83,6 +83,7 @@ const Auth = () => {
         toast({
           title: "Connexion réussie",
           description: "Bienvenue !",
+           duration: 2000,
         });
         navigate('/');
       }
@@ -130,7 +131,13 @@ const Auth = () => {
     setLoading(true);
 
     try {
-      const { error } = await signUp(email.trim(), password, fullName.trim());
+      const { error } = await signUp(
+        email.trim(),
+        password,
+        fullName.trim(),
+        phoneCountryCode,
+        phoneNumber
+      );
 
       if (error) {
         let errorMessage = error.message;
@@ -147,9 +154,18 @@ const Auth = () => {
         });
       } else {
         toast({
-          title: `Bienvenue ${fullName} ! 🙏`,
+          title: `Bienvenue ${fullName} !`,
           description: "Que Dieu vous bénisse dans votre cheminement spirituel avec 3V.",
+          duration: 2500,
         });
+
+        try {
+          localStorage.setItem('post_signup_community_v1', '1');
+          localStorage.setItem('post_signup_name_v1', fullName.trim());
+        } catch {
+          // ignore
+        }
+
         navigate('/');
       }
     } catch (err) {

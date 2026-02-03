@@ -6,6 +6,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const RECIPIENT_EMAIL = 'voieveritevie3v@gmail.com';
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -20,7 +22,7 @@ serve(async (req) => {
     const { name, email, type, subject, message } = await req.json();
 
     // Validate required fields
-    if (!name || !email || !type || !subject || !message) {
+    if (!name || !email || !type || !message) {
       return new Response(
         JSON.stringify({ error: 'Tous les champs sont requis' }),
         {
@@ -49,7 +51,7 @@ serve(async (req) => {
         name,
         email,
         type,
-        subject,
+        subject: subject || `Message de ${name}`,
         message,
       })
       .select()
@@ -60,12 +62,13 @@ serve(async (req) => {
       throw error;
     }
 
-    console.log('Contact message submitted successfully:', data.id);
+    console.log(`Contact message submitted successfully: ${data.id}`);
+    console.log(`Message should be sent to: ${RECIPIENT_EMAIL}`);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
-        message: 'Votre message a été envoyé avec succès',
+        message: 'Votre message a été envoyé avec succès. Nous vous répondrons à votre adresse email.',
         id: data.id 
       }),
       {

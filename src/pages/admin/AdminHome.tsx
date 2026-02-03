@@ -3,7 +3,6 @@ import { useAdmin } from '@/hooks/useAdmin';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
 import AdminLoadingSpinner from '@/components/admin/AdminLoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -168,7 +167,6 @@ const AdminHome = () => {
           </CardContent>
         </Card>
       </main>
-      <Footer />
     </div>
   );
 };

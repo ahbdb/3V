@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Filter, X, Image as ImageIcon } from 'lucide-react';
+import { X, Image as ImageIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import galleryRetreat from '@/assets/gallery-retreat.jpg';
 
@@ -15,20 +14,9 @@ interface GalleryImage {
 }
 
 const Gallery = () => {
-  const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedMedia, setSelectedMedia] = useState<GalleryImage | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryImage[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const categories = [
-    { id: 'all', name: 'Tout' },
-    { id: 'conferences', name: 'Conférences' },
-    { id: 'retraites', name: 'Retraites' },
-    { id: 'ateliers', name: 'Ateliers' },
-    { id: 'communaute', name: 'Vie communautaire' },
-    { id: 'projets', name: 'Projets' },
-    { id: 'general', name: 'Général' }
-  ];
 
   useEffect(() => {
     loadGallery();
@@ -51,16 +39,12 @@ const Gallery = () => {
           title: 'Retraite spirituelle',
           description: 'Moments de partage et de prière communautaire.',
           image_url: galleryRetreat,
-          category: 'retraites'
+          category: 'general'
         }
       ]);
     }
     setLoading(false);
   };
-
-  const filteredItems = selectedCategory === 'all' 
-    ? galleryItems 
-    : galleryItems.filter(item => item.category === selectedCategory);
 
   const openModal = (item: GalleryImage) => {
     setSelectedMedia(item);
@@ -99,33 +83,12 @@ const Gallery = () => {
           </div>
         </section>
 
-        {/* Filters */}
-        <section className="py-6 bg-background">
-          <div className="container mx-auto px-4">
-            <div className="max-w-6xl mx-auto">
-              <div className="flex flex-wrap gap-3 justify-center mb-8">
-                {categories.map((category) => (
-                  <Button
-                    key={category.id}
-                    variant={selectedCategory === category.id ? "default" : "outline"}
-                    onClick={() => setSelectedCategory(category.id)}
-                    className="flex items-center space-x-2"
-                  >
-                    <Filter className="w-4 h-4" />
-                    <span>{category.name}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Gallery Grid */}
-        <section className="py-6">
+        <section className="py-8">
           <div className="container mx-auto px-4">
             <div className="max-w-6xl mx-auto">
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {filteredItems.map((item) => (
+                {galleryItems.map((item) => (
                   <div 
                     key={item.id} 
                     className="bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group cursor-pointer animate-fade-in-up"
@@ -148,24 +111,19 @@ const Gallery = () => {
                           </p>
                         )}
                       </div>
-                      <div className="absolute top-3 right-3">
-                        <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm capitalize">
-                          {item.category}
-                        </Badge>
-                      </div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {filteredItems.length === 0 && (
+              {galleryItems.length === 0 && (
                 <div className="text-center py-16">
                   <ImageIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
-                    Aucune image trouvée
+                    Aucune image dans la galerie
                   </h3>
                   <p className="text-muted-foreground">
-                    Essayez de sélectionner une autre catégorie
+                    Des photos seront bientôt disponibles
                   </p>
                 </div>
               )}

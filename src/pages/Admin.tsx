@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAdmin } from '@/hooks/useAdmin';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
   Home, Info, Calendar, BookOpen, MessageSquare, 
@@ -133,8 +132,6 @@ const Admin = () => {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 };

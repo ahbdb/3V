@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, MapPin, Users, Clock, Search, Filter, Heart, Book, Users2, Paintbrush, Globe, MessageSquare, HandHeart, CheckCircle } from 'lucide-react';
+import { Calendar, MapPin, Users, Clock, Search, CheckCircle } from 'lucide-react';
 import ActivityRegistrationModal from '@/components/ActivityRegistrationModal';
 import { supabase } from '@/integrations/supabase/client';
 import activityConference from '@/assets/activity-conference.jpg';
@@ -35,27 +35,16 @@ const defaultImages: Record<string, string> = {
   'discussions': activityConference,
   'creativite': activityCreative,
   'culturel': activityCommunity,
+  'general': activityCommunity,
 };
 
 const Activities = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
   const [activities, setActivities] = useState<Activity[]>([]);
   const [registrationCounts, setRegistrationCounts] = useState<Record<string, number>>({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const categories = [
-    { id: 'all', name: 'Toutes', icon: Globe },
-    { id: 'conferences', name: 'Conférences', icon: Book },
-    { id: 'bien-etre', name: 'Bien-être', icon: Heart },
-    { id: 'etudes', name: 'Études bibliques', icon: Book },
-    { id: 'projets', name: 'Projets communautaires', icon: HandHeart },
-    { id: 'discussions', name: 'Groupes de discussion', icon: MessageSquare },
-    { id: 'creativite', name: 'Activités créatives', icon: Paintbrush },
-    { id: 'culturel', name: 'Événements culturels', icon: Users2 }
-  ];
 
   useEffect(() => {
     loadActivities();
@@ -115,15 +104,13 @@ const Activities = () => {
   const filteredUpcomingActivities = upcomingActivities.filter(activity => {
     const matchesSearch = activity.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          activity.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || activity.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    return matchesSearch;
   });
 
   const filteredPastActivities = pastActivities.filter(activity => {
     const matchesSearch = activity.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          activity.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || activity.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    return matchesSearch;
   });
 
   const handleRegister = (activity: Activity) => {
@@ -271,7 +258,7 @@ const Activities = () => {
           </div>
         </section>
 
-        {/* Filters and Search */}
+        {/* Search */}
         <section className="py-6 bg-background">
           <div className="container mx-auto px-4">
             <div className="max-w-6xl mx-auto">
@@ -284,24 +271,6 @@ const Activities = () => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 h-12 bg-card/50 backdrop-blur-sm border-border/50"
                 />
-              </div>
-
-              {/* Category Filters */}
-              <div className="flex flex-wrap gap-3 mb-8">
-                {categories.map((category) => {
-                  const Icon = category.icon;
-                  return (
-                    <Button
-                      key={category.id}
-                      variant={selectedCategory === category.id ? "default" : "outline"}
-                      onClick={() => setSelectedCategory(category.id)}
-                      className="flex items-center space-x-2"
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{category.name}</span>
-                    </Button>
-                  );
-                })}
               </div>
             </div>
           </div>

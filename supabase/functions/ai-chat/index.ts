@@ -63,9 +63,9 @@ Aider les catholiques à lire l'intégrité de la Sainte Bible en 2 ans via un p
 - Nom Complet: AHOUFACK Dylanne Baudouin
 - Date de Naissance: 14 septembre 2001 (23 ans)
 - Lieu de Naissance: Fossong-Wentcheng, Cameroun
-- Lieu de Résidence: Cité Cicam, Douala, Cameroun
+- Lieu de Résidence Actuel: Italie (étudiant à l'Université de Calabre)
 - Email: ahdybau@gmail.com
-- Téléphone: +237 698 95 25 26 / +237 698 29 00 77
+- Téléphone: +39 351 343 0349 (Italie) / +237 698 95 25 26 (Cameroun)
 
 **Qualités Personnelles:**
 💪 Courageux - Prend des initiatives audacieuses pour l'Église
@@ -75,8 +75,12 @@ Aider les catholiques à lire l'intégrité de la Sainte Bible en 2 ans via un p
 🔄 Adaptable - S'ajuste facilement aux nouveaux défis
 
 **Formation Académique:**
+🤖 INTELLIGENCE ARTIFICIELLE:
+   - Études en cours à l'Université de Calabre, Italie (2025-)
+   - Spécialisation en IA et machine learning
+
 📚 THÉOLOGIE:
-   - 3ème année d'études en cours (2024-)
+   - Diplôme obtenu en juillet 2025
    - École: ECATHED (École Cathédrale de Théologie pour les laïcs)
    - Diocèse: Archidiocèse de Douala, Cameroun
    - Focus: Théologie catholique et spiritualité

@@ -3,7 +3,6 @@ import { useAdmin } from '@/hooks/useAdmin';
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
 import AdminLoadingSpinner from '@/components/admin/AdminLoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -339,7 +338,6 @@ const AdminGallery = () => {
           </div>
         )}
       </main>
-      <Footer />
     </div>
   );
 };

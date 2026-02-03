@@ -18,20 +18,26 @@ const Creator = memo(() => {
     birthDate: '14 septembre 2001',
     birthPlace: 'Fossong-Wentcheng, Cameroun',
     email: 'ahdybau@gmail.com',
-    phones: ['+237 698 95 25 26', '+237 698 29 00 77'],
-    address: 'Cité Cicam, Douala, Cameroun',
+    phones: ['+39 351 343 0349', '+237 698 95 25 26'],
+    address: 'Università della Calabria, Italie',
     bio: `Jeune Entrepreneur; enseignant; Concepteur Designer; Community Manager; Développeur d'applications; Formateur... 
     sont les différentes casquettes qui définissent ma modeste personne dans le domaine Informatique. 
     Passionné par la technologie et la foi catholique, j'ai créé l'application 3V pour aider les jeunes à découvrir 
-    et approfondir leur foi à travers une lecture structurée de la Bible.`,
+    et approfondir leur foi à travers une lecture structurée de la Bible. Actuellement étudiant en Intelligence Artificielle en Italie.`,
     vision: `Ma vision est de créer un "sanctuaire spirituel" numérique accessible à tous, combinant technologie et spiritualité 
     pour aider des milliers de catholiques à approfondir leur foi. En utilisant mes talents en informatique et en théologie 
     au service de l'Église, je souhaite bâtir une communauté unie par la foi biblique.`,
     education: [
       { 
-        degree: 'Étudiant en 3ème année de Théologie', 
+        degree: 'Étudiant en Intelligence Artificielle', 
+        institution: 'Università della Calabria, Italie', 
+        year: 'Depuis 2025',
+        icon: Code
+      },
+      { 
+        degree: 'Diplôme en Théologie', 
         institution: 'ECATHED - École Cathédrale de Théologie pour les laïcs de l\'Archidiocèse de Douala', 
-        year: 'Depuis 2024',
+        year: 'Juillet 2025',
         icon: Cross
       },
       { 

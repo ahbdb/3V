@@ -12,11 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { ArrowLeft, Calendar, Plus, Pencil, Trash2, Users, Upload, X, Loader2, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, Plus, Pencil, Trash2, Users, Upload, X, Loader2, Clock, CheckCircle } from 'lucide-react';
 
 interface Activity {
   id: string;
@@ -30,6 +29,10 @@ interface Activity {
   price: string;
   image_url: string | null;
   is_published: boolean;
+  start_date?: string;
+  end_date?: string;
+  start_time?: string;
+  end_time?: string;
 }
 
 interface Registration {
@@ -40,16 +43,6 @@ interface Registration {
   created_at: string;
   user_id: string;
 }
-
-const categories = [
-  { value: 'conferences', label: 'Conférences' },
-  { value: 'bien-etre', label: 'Bien-être' },
-  { value: 'etudes', label: 'Études bibliques' },
-  { value: 'projets', label: 'Projets communautaires' },
-  { value: 'discussions', label: 'Groupes de discussion' },
-  { value: 'creativite', label: 'Activités créatives' },
-  { value: 'culturel', label: 'Événements culturels' }
-];
 
 const AdminActivities = () => {
   const navigate = useNavigate();
@@ -64,11 +57,12 @@ const AdminActivities = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: 'conferences',
-    date: '',
-    time: '',
+    category: 'general',
+    start_date: '',
+    end_date: '',
+    start_time: '',
+    end_time: '',
     location: '',
-    max_participants: 50,
     price: 'Gratuit',
     is_published: true
   });
@@ -143,11 +137,33 @@ const AdminActivities = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!formData.start_date) {
+      toast.error('La date de début est obligatoire');
+      return;
+    }
+
     const imageUrl = uploadedImages.length > 0 ? uploadedImages[0] : null;
     
+    // Format time display for legacy compatibility
+    const timeDisplay = formData.end_time 
+      ? `${formData.start_time} - ${formData.end_time}` 
+      : formData.start_time;
+
     const activityData = {
-      ...formData,
-      image_url: imageUrl
+      title: formData.title,
+      description: formData.description,
+      category: formData.category,
+      date: formData.start_date, // Legacy field
+      time: timeDisplay, // Legacy field
+      start_date: formData.start_date,
+      end_date: formData.end_date || null,
+      start_time: formData.start_time,
+      end_time: formData.end_time || null,
+      location: formData.location,
+      price: formData.price,
+      is_published: formData.is_published,
+      image_url: imageUrl,
+      max_participants: 9999 // No limit
     };
 
     if (editingActivity) {
@@ -182,10 +198,11 @@ const AdminActivities = () => {
       title: activity.title,
       description: activity.description,
       category: activity.category,
-      date: activity.date,
-      time: activity.time,
+      start_date: activity.start_date || activity.date,
+      end_date: activity.end_date || '',
+      start_time: activity.start_time || activity.time.split(' - ')[0] || '',
+      end_time: activity.end_time || activity.time.split(' - ')[1] || '',
       location: activity.location,
-      max_participants: activity.max_participants,
       price: activity.price,
       is_published: activity.is_published
     });
@@ -215,11 +232,12 @@ const AdminActivities = () => {
     setFormData({
       title: '',
       description: '',
-      category: 'conferences',
-      date: '',
-      time: '',
+      category: 'general',
+      start_date: '',
+      end_date: '',
+      start_time: '',
+      end_time: '',
       location: '',
-      max_participants: 50,
       price: 'Gratuit',
       is_published: true
     });
@@ -232,10 +250,19 @@ const AdminActivities = () => {
   const getActivityStatus = (activity: Activity) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const activityDate = new Date(activity.date);
+    const activityDate = new Date(activity.start_date || activity.date);
     activityDate.setHours(0, 0, 0, 0);
     
-    if (activityDate < today) return 'past';
+    // Check end date if exists
+    if (activity.end_date) {
+      const endDate = new Date(activity.end_date);
+      endDate.setHours(0, 0, 0, 0);
+      if (endDate < today) return 'past';
+      if (activityDate <= today && endDate >= today) return 'ongoing';
+    } else {
+      if (activityDate < today) return 'past';
+    }
+    
     if (activityDate.getTime() === today.getTime()) return 'today';
     return 'upcoming';
   };
@@ -246,12 +273,23 @@ const AdminActivities = () => {
         return <Badge variant="secondary" className="bg-muted text-muted-foreground"><CheckCircle className="h-3 w-3 mr-1" /> Passée</Badge>;
       case 'today':
         return <Badge className="bg-green-500 text-white"><Clock className="h-3 w-3 mr-1" /> Aujourd'hui</Badge>;
+      case 'ongoing':
+        return <Badge className="bg-blue-500 text-white"><Clock className="h-3 w-3 mr-1" /> En cours</Badge>;
       default:
         return <Badge variant="outline" className="border-primary text-primary"><Calendar className="h-3 w-3 mr-1" /> À venir</Badge>;
     }
   };
 
-  // Grouper les activités
+  const formatDateRange = (activity: Activity) => {
+    const startDate = new Date(activity.start_date || activity.date).toLocaleDateString('fr-FR');
+    if (activity.end_date) {
+      const endDate = new Date(activity.end_date).toLocaleDateString('fr-FR');
+      return `${startDate} - ${endDate}`;
+    }
+    return startDate;
+  };
+
+  // Group activities
   const pastActivities = activities.filter(a => getActivityStatus(a) === 'past');
   const upcomingActivities = activities.filter(a => getActivityStatus(a) !== 'past');
 
@@ -289,7 +327,7 @@ const AdminActivities = () => {
                   </DialogHeader>
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                      <Label>Titre</Label>
+                      <Label>Titre *</Label>
                       <Input
                         value={formData.title}
                         onChange={(e) => setFormData({...formData, title: e.target.value})}
@@ -297,7 +335,7 @@ const AdminActivities = () => {
                       />
                     </div>
                     <div>
-                      <Label>Description</Label>
+                      <Label>Description *</Label>
                       <Textarea
                         value={formData.description}
                         onChange={(e) => setFormData({...formData, description: e.target.value})}
@@ -314,7 +352,6 @@ const AdminActivities = () => {
                           <input
                             type="file"
                             accept="image/*"
-                            multiple
                             ref={fileInputRef}
                             onChange={handleFileUpload}
                             className="hidden"
@@ -363,51 +400,51 @@ const AdminActivities = () => {
                       </div>
                     </div>
 
+                    {/* Dates */}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label>Catégorie</Label>
-                        <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories.map(cat => (
-                              <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <Label>Prix</Label>
-                        <Input
-                          value={formData.price}
-                          onChange={(e) => setFormData({...formData, price: e.target.value})}
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label>Date</Label>
+                        <Label>Date de début *</Label>
                         <Input
                           type="date"
-                          value={formData.date}
-                          onChange={(e) => setFormData({...formData, date: e.target.value})}
+                          value={formData.start_date}
+                          onChange={(e) => setFormData({...formData, start_date: e.target.value})}
                           required
                         />
                       </div>
                       <div>
-                        <Label>Heure</Label>
+                        <Label>Date de fin (optionnel)</Label>
                         <Input
-                          value={formData.time}
-                          onChange={(e) => setFormData({...formData, time: e.target.value})}
-                          placeholder="14h00"
-                          required
+                          type="date"
+                          value={formData.end_date}
+                          onChange={(e) => setFormData({...formData, end_date: e.target.value})}
+                          min={formData.start_date}
                         />
                       </div>
                     </div>
+
+                    {/* Heures */}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label>Lieu</Label>
+                        <Label>Heure de début</Label>
+                        <Input
+                          type="time"
+                          value={formData.start_time}
+                          onChange={(e) => setFormData({...formData, start_time: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label>Heure de fin (optionnel)</Label>
+                        <Input
+                          type="time"
+                          value={formData.end_time}
+                          onChange={(e) => setFormData({...formData, end_time: e.target.value})}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Lieu *</Label>
                         <Input
                           value={formData.location}
                           onChange={(e) => setFormData({...formData, location: e.target.value})}
@@ -415,14 +452,15 @@ const AdminActivities = () => {
                         />
                       </div>
                       <div>
-                        <Label>Participants max</Label>
+                        <Label>Prix</Label>
                         <Input
-                          type="number"
-                          value={formData.max_participants}
-                          onChange={(e) => setFormData({...formData, max_participants: parseInt(e.target.value)})}
+                          value={formData.price}
+                          onChange={(e) => setFormData({...formData, price: e.target.value})}
+                          placeholder="Gratuit"
                         />
                       </div>
                     </div>
+
                     <div className="flex items-center gap-2">
                       <Switch
                         checked={formData.is_published}
@@ -444,7 +482,7 @@ const AdminActivities = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Titre</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead>Dates</TableHead>
                       <TableHead>Statut</TableHead>
                       <TableHead>Lieu</TableHead>
                       <TableHead>Inscrits</TableHead>
@@ -456,13 +494,13 @@ const AdminActivities = () => {
                     {upcomingActivities.map((activity) => (
                       <TableRow key={activity.id}>
                         <TableCell className="font-medium">{activity.title}</TableCell>
-                        <TableCell>{new Date(activity.date).toLocaleDateString('fr-FR')}</TableCell>
+                        <TableCell>{formatDateRange(activity)}</TableCell>
                         <TableCell>{getStatusBadge(getActivityStatus(activity))}</TableCell>
                         <TableCell>{activity.location}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-1">
                             <Users className="h-4 w-4" />
-                            {getRegistrationCount(activity.title)}/{activity.max_participants}
+                            {getRegistrationCount(activity.title)}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -493,7 +531,7 @@ const AdminActivities = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Titre</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead>Dates</TableHead>
                       <TableHead>Lieu</TableHead>
                       <TableHead>Participants</TableHead>
                       <TableHead>Actions</TableHead>
@@ -503,7 +541,7 @@ const AdminActivities = () => {
                     {pastActivities.map((activity) => (
                       <TableRow key={activity.id} className="opacity-70">
                         <TableCell className="font-medium">{activity.title}</TableCell>
-                        <TableCell>{new Date(activity.date).toLocaleDateString('fr-FR')}</TableCell>
+                        <TableCell>{formatDateRange(activity)}</TableCell>
                         <TableCell>{activity.location}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-1">

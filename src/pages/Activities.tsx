@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, MapPin, Users, Clock, Search, CheckCircle } from 'lucide-react';
+import { Calendar, MapPin, Clock, Search, CheckCircle, CalendarRange } from 'lucide-react';
 import ActivityRegistrationModal from '@/components/ActivityRegistrationModal';
 import { supabase } from '@/integrations/supabase/client';
 import activityConference from '@/assets/activity-conference.jpg';
@@ -25,6 +25,10 @@ interface Activity {
   price: string;
   image_url: string | null;
   is_published: boolean;
+  start_date?: string;
+  end_date?: string;
+  start_time?: string;
+  end_time?: string;
 }
 
 const defaultImages: Record<string, string> = {
@@ -60,7 +64,7 @@ const Activities = () => {
     
     if (data && !error) {
       setActivities(data);
-      // Charger le nombre d'inscriptions pour chaque activité
+      // Load registration counts
       const counts: Record<string, number> = {};
       for (const activity of data) {
         const { count } = await supabase
@@ -82,22 +86,24 @@ const Activities = () => {
   const getActivityTimeStatus = (activity: Activity) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const activityDate = new Date(activity.date);
-    activityDate.setHours(0, 0, 0, 0);
+    const startDate = new Date(activity.start_date || activity.date);
+    startDate.setHours(0, 0, 0, 0);
     
-    if (activityDate < today) return 'past';
-    if (activityDate.getTime() === today.getTime()) return 'today';
+    // Check end date if exists
+    if (activity.end_date) {
+      const endDate = new Date(activity.end_date);
+      endDate.setHours(0, 0, 0, 0);
+      if (endDate < today) return 'past';
+      if (startDate <= today && endDate >= today) return 'ongoing';
+    } else {
+      if (startDate < today) return 'past';
+    }
+    
+    if (startDate.getTime() === today.getTime()) return 'today';
     return 'upcoming';
   };
 
-  const getActivityStatus = (activity: Activity) => {
-    const count = registrationCounts[activity.id] || 0;
-    if (count >= activity.max_participants) return 'full';
-    if (count >= activity.max_participants * 0.9) return 'almost-full';
-    return 'open';
-  };
-
-  // Séparer les activités passées et à venir
+  // Separate past and upcoming activities
   const upcomingActivities = activities.filter(a => getActivityTimeStatus(a) !== 'past');
   const pastActivities = activities.filter(a => getActivityTimeStatus(a) === 'past');
 
@@ -118,36 +124,33 @@ const Activities = () => {
     setIsModalOpen(true);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'open': return 'bg-green-500/10 text-green-700 border-green-500/20';
-      case 'almost-full': return 'bg-orange-500/10 text-orange-700 border-orange-500/20';
-      case 'full': return 'bg-red-500/10 text-red-700 border-red-500/20';
-      default: return 'bg-muted text-muted-foreground';
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'open': return 'Places disponibles';
-      case 'almost-full': return 'Presque complet';
-      case 'full': return 'Complet';
-      default: return 'Statut inconnu';
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('fr-FR', {
+  const formatDateRange = (activity: Activity) => {
+    const startDate = new Date(activity.start_date || activity.date).toLocaleDateString('fr-FR', {
       day: 'numeric',
       month: 'short',
       year: 'numeric'
     });
+    
+    if (activity.end_date) {
+      const endDate = new Date(activity.end_date).toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+      return `${startDate} - ${endDate}`;
+    }
+    return startDate;
+  };
+
+  const formatTimeRange = (activity: Activity) => {
+    if (activity.start_time && activity.end_time) {
+      return `${activity.start_time} - ${activity.end_time}`;
+    }
+    return activity.start_time || activity.time;
   };
 
   const renderActivityCard = (activity: Activity, isPast: boolean = false) => {
-    const status = getActivityStatus(activity);
     const timeStatus = getActivityTimeStatus(activity);
-    const participantCount = registrationCounts[activity.id] || 0;
     
     return (
       <div 
@@ -163,9 +166,13 @@ const Activities = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
           <div className="absolute bottom-4 left-4 z-10">
             <div className="flex items-center space-x-2 text-white">
-              <Calendar className="w-5 h-5" />
+              {activity.end_date ? (
+                <CalendarRange className="w-5 h-5" />
+              ) : (
+                <Calendar className="w-5 h-5" />
+              )}
               <p className="text-sm font-semibold">
-                {formatDate(activity.date)}
+                {formatDateRange(activity)}
               </p>
             </div>
           </div>
@@ -173,6 +180,13 @@ const Activities = () => {
             <div className="absolute top-4 right-4 z-10">
               <Badge className="bg-green-500 text-white animate-pulse">
                 <Clock className="w-3 h-3 mr-1" /> Aujourd'hui
+              </Badge>
+            </div>
+          )}
+          {timeStatus === 'ongoing' && (
+            <div className="absolute top-4 right-4 z-10">
+              <Badge className="bg-blue-500 text-white">
+                <Clock className="w-3 h-3 mr-1" /> En cours
               </Badge>
             </div>
           )}
@@ -186,16 +200,9 @@ const Activities = () => {
         </div>
         
         <div className="p-6">
-          <div className="flex items-start justify-between mb-3">
-            <h3 className="text-lg font-playfair font-semibold text-primary leading-tight">
-              {activity.title}
-            </h3>
-            {!isPast && (
-              <Badge className={getStatusColor(status)}>
-                {getStatusText(status)}
-              </Badge>
-            )}
-          </div>
+          <h3 className="text-lg font-playfair font-semibold text-primary leading-tight mb-3">
+            {activity.title}
+          </h3>
           
           <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
             {activity.description}
@@ -204,15 +211,11 @@ const Activities = () => {
           <div className="space-y-2 mb-4">
             <div className="flex items-center text-sm text-muted-foreground">
               <Clock className="w-4 h-4 mr-2 text-primary" />
-              {activity.time}
+              {formatTimeRange(activity)}
             </div>
             <div className="flex items-center text-sm text-muted-foreground">
               <MapPin className="w-4 h-4 mr-2 text-primary" />
               {activity.location}
-            </div>
-            <div className="flex items-center text-sm text-muted-foreground">
-              <Users className="w-4 h-4 mr-2 text-primary" />
-              {participantCount}/{activity.max_participants} participants
             </div>
           </div>
           
@@ -224,10 +227,9 @@ const Activities = () => {
               <Button 
                 size="sm" 
                 className="divine-glow"
-                disabled={status === 'full'}
                 onClick={() => handleRegister(activity)}
               >
-                {status === 'full' ? 'Complet' : 'S\'inscrire'}
+                S'inscrire
               </Button>
             ) : (
               <Badge variant="outline" className="text-muted-foreground">
@@ -262,7 +264,6 @@ const Activities = () => {
         <section className="py-6 bg-background">
           <div className="container mx-auto px-4">
             <div className="max-w-6xl mx-auto">
-              {/* Search Bar */}
               <div className="relative mb-8">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
@@ -345,7 +346,7 @@ const Activities = () => {
         onClose={() => {
           setIsModalOpen(false);
           setSelectedActivity(null);
-          loadActivities(); // Recharger pour mettre à jour le compteur
+          loadActivities();
         }}
         activityName={selectedActivity?.title || ''}
         activityId={selectedActivity?.id}

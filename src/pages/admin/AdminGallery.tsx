@@ -11,8 +11,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { ArrowLeft, Image, Plus, Pencil, Trash2, Upload, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Image, Plus, Pencil, Trash2, Upload, X, Loader2, Grid } from 'lucide-react';
 
 interface GalleryImage {
   id: string;
@@ -22,6 +23,7 @@ interface GalleryImage {
   category: string;
   sort_order: number;
   is_published: boolean;
+  group_name: string | null;
 }
 
 const AdminGallery = () => {
@@ -36,7 +38,7 @@ const AdminGallery = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: 'general',
+    group_name: '',
     sort_order: 0,
     is_published: true
   });
@@ -105,7 +107,15 @@ const AdminGallery = () => {
       const imageUrl = uploadedImages[0] || editingImage.image_url;
       const { error } = await supabase
         .from('gallery_images')
-        .update({ ...formData, image_url: imageUrl })
+        .update({ 
+          title: formData.title,
+          description: formData.description || null,
+          image_url: imageUrl,
+          category: 'general',
+          group_name: formData.group_name || null,
+          sort_order: formData.sort_order,
+          is_published: formData.is_published
+        })
         .eq('id', editingImage.id);
       if (error) {
         toast.error('Erreur lors de la modification');
@@ -119,11 +129,15 @@ const AdminGallery = () => {
         return;
       }
 
+      // Use group_name for grouping multiple images
+      const groupName = formData.group_name || (uploadedImages.length > 1 ? formData.title : null);
+
       const imagesToInsert = uploadedImages.map((url, index) => ({
-        title: uploadedImages.length === 1 ? formData.title : `${formData.title} ${index + 1}`,
-        description: formData.description,
+        title: uploadedImages.length === 1 ? formData.title : `${formData.title}`,
+        description: formData.description || null,
         image_url: url,
-        category: formData.category,
+        category: 'general',
+        group_name: groupName,
         sort_order: formData.sort_order + index,
         is_published: formData.is_published
       }));
@@ -149,7 +163,7 @@ const AdminGallery = () => {
     setFormData({
       title: image.title,
       description: image.description || '',
-      category: image.category,
+      group_name: image.group_name || '',
       sort_order: image.sort_order,
       is_published: image.is_published
     });
@@ -176,8 +190,18 @@ const AdminGallery = () => {
   const resetForm = () => {
     setEditingImage(null);
     setUploadedImages([]);
-    setFormData({ title: '', description: '', category: 'general', sort_order: 0, is_published: true });
+    setFormData({ title: '', description: '', group_name: '', sort_order: 0, is_published: true });
   };
+
+  // Group images by group_name for display
+  const groupedImages = images.reduce((acc, img) => {
+    const key = img.group_name || img.id;
+    if (!acc[key]) {
+      acc[key] = [];
+    }
+    acc[key].push(img);
+    return acc;
+  }, {} as Record<string, GalleryImage[]>);
 
   if (loading) return <AdminLoadingSpinner />;
   if (!isAdmin) return null;
@@ -204,11 +228,12 @@ const AdminGallery = () => {
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <Label>Titre {!editingImage && uploadedImages.length > 1 && '(sera numéroté automatiquement)'}</Label>
+                  <Label>Titre *</Label>
                   <Input
                     value={formData.title}
                     onChange={(e) => setFormData({...formData, title: e.target.value})}
                     required
+                    placeholder="Titre de l'album ou de l'image"
                   />
                 </div>
                 <div>
@@ -217,7 +242,19 @@ const AdminGallery = () => {
                     value={formData.description}
                     onChange={(e) => setFormData({...formData, description: e.target.value})}
                     rows={3}
+                    placeholder="Description optionnelle"
                   />
+                </div>
+                <div>
+                  <Label>Nom du groupe (pour regrouper plusieurs images)</Label>
+                  <Input
+                    value={formData.group_name}
+                    onChange={(e) => setFormData({...formData, group_name: e.target.value})}
+                    placeholder="Ex: Retraite 2025, Conférence Janvier..."
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Les images avec le même nom de groupe seront affichées ensemble dans l'application.
+                  </p>
                 </div>
                 <div>
                   <Label>Images {!editingImage && '(plusieurs fichiers possibles)'}</Label>
@@ -253,13 +290,13 @@ const AdminGallery = () => {
                     </div>
                     
                     {uploadedImages.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-4 gap-2">
                         {uploadedImages.map((url, index) => (
                           <div key={index} className="relative group">
                             <img 
                               src={url} 
                               alt={`Preview ${index + 1}`} 
-                              className="h-24 w-full object-cover rounded border"
+                              className="h-20 w-full object-cover rounded border"
                             />
                             <button
                               type="button"
@@ -274,22 +311,13 @@ const AdminGallery = () => {
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Catégorie</Label>
-                    <Input
-                      value={formData.category}
-                      onChange={(e) => setFormData({...formData, category: e.target.value})}
-                    />
-                  </div>
-                  <div>
-                    <Label>Ordre d'affichage</Label>
-                    <Input
-                      type="number"
-                      value={formData.sort_order}
-                      onChange={(e) => setFormData({...formData, sort_order: parseInt(e.target.value)})}
-                    />
-                  </div>
+                <div>
+                  <Label>Ordre d'affichage</Label>
+                  <Input
+                    type="number"
+                    value={formData.sort_order}
+                    onChange={(e) => setFormData({...formData, sort_order: parseInt(e.target.value)})}
+                  />
                 </div>
                 <div className="flex items-center gap-2">
                   <Switch
@@ -306,28 +334,50 @@ const AdminGallery = () => {
           </Dialog>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {images.map((image) => (
-            <Card key={image.id} className={`overflow-hidden ${!image.is_published ? 'opacity-50' : ''}`}>
-              <div className="aspect-square relative">
-                <img src={image.image_url} alt={image.title} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => handleEdit(image)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button size="sm" variant="destructive" onClick={() => handleDelete(image.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+        {/* Display grouped images */}
+        <div className="space-y-6">
+          {Object.entries(groupedImages).map(([groupKey, groupImages]) => (
+            <div key={groupKey} className="bg-card rounded-lg p-4 border">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold">{groupImages[0].title}</h3>
+                  {groupImages.length > 1 && (
+                    <Badge variant="secondary" className="flex items-center gap-1">
+                      <Grid className="h-3 w-3" />
+                      {groupImages.length} images
+                    </Badge>
+                  )}
+                  {groupImages[0].group_name && (
+                    <Badge variant="outline">{groupImages[0].group_name}</Badge>
+                  )}
                 </div>
               </div>
-              <CardContent className="p-3">
-                <p className="font-medium truncate">{image.title}</p>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-xs text-muted-foreground">{image.category}</span>
-                  <Switch checked={image.is_published} onCheckedChange={() => togglePublished(image)} />
-                </div>
-              </CardContent>
-            </Card>
+              
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                {groupImages.map((image) => (
+                  <div key={image.id} className={`relative group ${!image.is_published ? 'opacity-50' : ''}`}>
+                    <div className="aspect-square rounded overflow-hidden">
+                      <img src={image.image_url} alt={image.title} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 rounded">
+                      <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => handleEdit(image)}>
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      <Button size="icon" variant="destructive" className="h-7 w-7" onClick={() => handleDelete(image.id)}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                    <div className="absolute top-1 right-1">
+                      <Switch 
+                        checked={image.is_published} 
+                        onCheckedChange={() => togglePublished(image)} 
+                        className="scale-75"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
 

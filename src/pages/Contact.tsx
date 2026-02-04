@@ -11,6 +11,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { supabase } from '@/integrations/supabase/client';
+import { useState } from 'react';
+import DonationModal from '@/components/DonationModal';
+
+const WHATSAPP_NUMBER = '+393513430349';
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER.replace(/\+/g, '')}`;
 
 const contactFormSchema = z.object({
   name: z.string()
@@ -38,6 +43,8 @@ type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 const Contact = () => {
   const { toast } = useToast();
+  const [donationModalOpen, setDonationModalOpen] = useState(false);
+  
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     defaultValues: {
@@ -83,7 +90,7 @@ const Contact = () => {
   };
 
   const openWhatsApp = () => {
-    window.open('https://wa.me/237698952526', '_blank');
+    window.open(WHATSAPP_URL, '_blank');
   };
 
   return (
@@ -279,7 +286,7 @@ const Contact = () => {
                             onClick={openWhatsApp}
                             className="text-muted-foreground hover:text-primary"
                           >
-                            +237 698 952 526
+                            +39 351 343 0349
                           </button>
                         </div>
                       </div>
@@ -291,7 +298,6 @@ const Contact = () => {
                         <div>
                           <h3 className="font-semibold text-primary mb-1">Adresse</h3>
                           <p className="text-muted-foreground">
-                            Cité Cicam<br />
                             Douala, Cameroun
                           </p>
                         </div>
@@ -338,7 +344,7 @@ const Contact = () => {
                       <p className="text-muted-foreground mb-4">
                         Soutenez notre mission spirituelle et nos actions communautaires.
                       </p>
-                      <Button className="w-full">
+                      <Button className="w-full" onClick={() => setDonationModalOpen(true)}>
                         <Heart className="w-4 h-4 mr-2" />
                         Faire un don
                       </Button>
@@ -350,6 +356,8 @@ const Contact = () => {
           </div>
         </section>
       </main>
+
+      <DonationModal open={donationModalOpen} onOpenChange={setDonationModalOpen} />
     </div>
   );
 };

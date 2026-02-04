@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
-import { X, Image as ImageIcon } from 'lucide-react';
+import { X, Image as ImageIcon, ChevronLeft, ChevronRight, Grid } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import galleryRetreat from '@/assets/gallery-retreat.jpg';
 
@@ -11,11 +11,21 @@ interface GalleryImage {
   description: string | null;
   image_url: string;
   category: string;
+  group_name: string | null;
+}
+
+interface GalleryGroup {
+  name: string;
+  title: string;
+  description: string | null;
+  coverImage: string;
+  images: GalleryImage[];
 }
 
 const Gallery = () => {
-  const [selectedMedia, setSelectedMedia] = useState<GalleryImage | null>(null);
-  const [galleryItems, setGalleryItems] = useState<GalleryImage[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState<GalleryGroup | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [galleryGroups, setGalleryGroups] = useState<GalleryGroup[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,28 +40,67 @@ const Gallery = () => {
       .order('sort_order', { ascending: true });
     
     if (data && data.length > 0) {
-      setGalleryItems(data);
+      // Group images by group_name or title
+      const groupedImages = data.reduce((acc, img) => {
+        const groupKey = img.group_name || img.title;
+        if (!acc[groupKey]) {
+          acc[groupKey] = {
+            name: groupKey,
+            title: img.title,
+            description: img.description,
+            coverImage: img.image_url,
+            images: []
+          };
+        }
+        acc[groupKey].images.push(img);
+        return acc;
+      }, {} as Record<string, GalleryGroup>);
+
+      setGalleryGroups(Object.values(groupedImages));
     } else {
-      // Données par défaut si pas d'images dans la base
-      setGalleryItems([
-        {
+      // Default data if no images
+      setGalleryGroups([{
+        name: 'default',
+        title: 'Retraite spirituelle',
+        description: 'Moments de partage et de prière communautaire.',
+        coverImage: galleryRetreat,
+        images: [{
           id: 'default-1',
           title: 'Retraite spirituelle',
           description: 'Moments de partage et de prière communautaire.',
           image_url: galleryRetreat,
-          category: 'general'
-        }
-      ]);
+          category: 'general',
+          group_name: null
+        }]
+      }]);
     }
     setLoading(false);
   };
 
-  const openModal = (item: GalleryImage) => {
-    setSelectedMedia(item);
+  const openGroup = (group: GalleryGroup) => {
+    setSelectedGroup(group);
+    setCurrentImageIndex(0);
   };
 
   const closeModal = () => {
-    setSelectedMedia(null);
+    setSelectedGroup(null);
+    setCurrentImageIndex(0);
+  };
+
+  const nextImage = () => {
+    if (selectedGroup) {
+      setCurrentImageIndex((prev) => 
+        prev < selectedGroup.images.length - 1 ? prev + 1 : 0
+      );
+    }
+  };
+
+  const prevImage = () => {
+    if (selectedGroup) {
+      setCurrentImageIndex((prev) => 
+        prev > 0 ? prev - 1 : selectedGroup.images.length - 1
+      );
+    }
   };
 
   if (loading) {
@@ -88,26 +137,35 @@ const Gallery = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-6xl mx-auto">
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {galleryItems.map((item) => (
+                {galleryGroups.map((group) => (
                   <div 
-                    key={item.id} 
+                    key={group.name} 
                     className="bg-card/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-subtle border border-border/50 hover:shadow-elegant transition-all duration-300 group cursor-pointer animate-fade-in-up"
-                    onClick={() => openModal(item)}
+                    onClick={() => openGroup(group)}
                   >
                     <div className="relative aspect-square overflow-hidden">
                       <img 
-                        src={item.image_url} 
-                        alt={item.title}
+                        src={group.coverImage} 
+                        alt={group.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+                      
+                      {/* Image count badge */}
+                      {group.images.length > 1 && (
+                        <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-sm text-white px-2 py-1 rounded-full text-sm flex items-center gap-1">
+                          <Grid className="w-3 h-3" />
+                          {group.images.length}
+                        </div>
+                      )}
+                      
                       <div className="absolute bottom-4 left-4 right-4">
                         <h3 className="text-lg font-playfair font-semibold text-white">
-                          {item.title}
+                          {group.title}
                         </h3>
-                        {item.description && (
+                        {group.description && (
                           <p className="text-sm text-white/80 line-clamp-2 mt-1">
-                            {item.description}
+                            {group.description}
                           </p>
                         )}
                       </div>
@@ -116,7 +174,7 @@ const Gallery = () => {
                 ))}
               </div>
 
-              {galleryItems.length === 0 && (
+              {galleryGroups.length === 0 && (
                 <div className="text-center py-16">
                   <ImageIcon className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-xl font-playfair font-semibold text-primary mb-2">
@@ -131,10 +189,10 @@ const Gallery = () => {
           </div>
         </section>
 
-        {/* Modal */}
-        {selectedMedia && (
+        {/* Modal with image gallery */}
+        {selectedGroup && (
           <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeModal}>
-            <div className="max-w-4xl max-h-[90vh] w-full bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="max-w-5xl max-h-[90vh] w-full bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
               <div className="relative">
                 <Button
                   variant="ghost"
@@ -145,22 +203,74 @@ const Gallery = () => {
                   <X className="w-4 h-4" />
                 </Button>
                 
+                {/* Navigation arrows */}
+                {selectedGroup.images.length > 1 && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-black/50 text-white hover:bg-black/70"
+                      onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                    >
+                      <ChevronLeft className="w-6 h-6" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-black/50 text-white hover:bg-black/70"
+                      onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                    >
+                      <ChevronRight className="w-6 h-6" />
+                    </Button>
+                  </>
+                )}
+                
                 <img 
-                  src={selectedMedia.image_url} 
-                  alt={selectedMedia.title}
+                  src={selectedGroup.images[currentImageIndex].image_url} 
+                  alt={selectedGroup.images[currentImageIndex].title}
                   className="w-full max-h-[70vh] object-contain bg-black"
                 />
+
+                {/* Image counter */}
+                {selectedGroup.images.length > 1 && (
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-sm text-white px-3 py-1 rounded-full text-sm">
+                    {currentImageIndex + 1} / {selectedGroup.images.length}
+                  </div>
+                )}
               </div>
               
               <div className="p-6">
                 <h3 className="text-2xl font-playfair font-bold text-primary mb-3">
-                  {selectedMedia.title}
+                  {selectedGroup.images[currentImageIndex].title}
                 </h3>
                 
-                {selectedMedia.description && (
+                {selectedGroup.images[currentImageIndex].description && (
                   <p className="text-muted-foreground leading-relaxed">
-                    {selectedMedia.description}
+                    {selectedGroup.images[currentImageIndex].description}
                   </p>
+                )}
+
+                {/* Thumbnails */}
+                {selectedGroup.images.length > 1 && (
+                  <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
+                    {selectedGroup.images.map((img, idx) => (
+                      <button
+                        key={img.id}
+                        onClick={() => setCurrentImageIndex(idx)}
+                        className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                          idx === currentImageIndex 
+                            ? 'border-primary ring-2 ring-primary/20' 
+                            : 'border-transparent opacity-60 hover:opacity-100'
+                        }`}
+                      >
+                        <img 
+                          src={img.image_url} 
+                          alt={img.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>

@@ -25,8 +25,6 @@ const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const predefinedAmounts = [5000, 10000, 25000, 50000, 100000];
-
   const handleSubmit = async () => {
     if (!amount || parseInt(amount) <= 0) {
       toast({
@@ -98,37 +96,19 @@ const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
             Faire un don
           </DialogTitle>
           <DialogDescription>
-            Soutenez notre mission spirituelle et nos actions communautaires
+            Tout soutien compte — même un petit montant.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Predefined amounts */}
-          <div>
-            <Label>Montants suggérés (FCFA)</Label>
-            <div className="grid grid-cols-3 gap-2 mt-2">
-              {predefinedAmounts.map((amt) => (
-                <Button
-                  key={amt}
-                  type="button"
-                  variant={amount === amt.toString() ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setAmount(amt.toString())}
-                >
-                  {amt.toLocaleString('fr-FR')}
-                </Button>
-              ))}
-            </div>
-          </div>
-
           {/* Custom amount */}
           <div>
-            <Label htmlFor="amount">Montant personnalisé (FCFA)</Label>
+            <Label htmlFor="amount">Montant (FCFA)</Label>
             <Input
               id="amount"
               type="number"
-              min="100"
-              placeholder="Ex: 15000"
+              min="1"
+              placeholder="Ex: 100"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
@@ -196,7 +176,7 @@ const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
             ) : (
               <span className="flex items-center gap-2">
                 <Heart className="w-4 h-4" />
-                Faire un don de {amount ? `${parseInt(amount).toLocaleString('fr-FR')} FCFA` : '...'}
+                Envoyer ma demande de don
               </span>
             )}
           </Button>

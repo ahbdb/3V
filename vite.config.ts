@@ -67,10 +67,14 @@ export default defineConfig(({ mode }) => ({
     sitemapPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
+      manifestFilename: 'manifest.json',
       includeAssets: ['favicon.ico', 'robots.txt'],
+      devOptions: {
+        enabled: true,
+      },
       manifest: {
-        name: 'Voie, Vérité, Vie',
-        short_name: '3V',
+        name: 'Voie Vérité Vie',
+        short_name: 'Voie Vérité Vie',
         description: 'Sanctuaire spirituel et phare d\'espérance pour la jeunesse',
         theme_color: '#5AB4DB',
         background_color: '#ffffff',

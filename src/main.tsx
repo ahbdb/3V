@@ -3,17 +3,21 @@ import App from './App.tsx'
 import './index.css'
 import { logger } from '@/lib/logger'
 
-// Register service worker for PWA
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then((registration) => {
-        logger.info('Service Worker enregistré avec succès', { scope: registration.scope });
-      })
-      .catch((error) => {
-        logger.error('Erreur lors de l\'enregistrement du Service Worker', {}, error instanceof Error ? error : new Error(String(error)));
-      });
-  });
-}
+// Let vite-plugin-pwa handle service worker registration
+import { registerSW } from 'virtual:pwa-register'
+
+registerSW({
+  immediate: true,
+  onRegisteredSW(swUrl) {
+    logger.info('Service Worker (PWA) enregistré', { swUrl });
+  },
+  onRegisterError(error) {
+    logger.error(
+      "Erreur d'enregistrement du Service Worker (PWA)",
+      {},
+      error instanceof Error ? error : new Error(String(error))
+    );
+  },
+});
 
 createRoot(document.getElementById("root")!).render(<App />);

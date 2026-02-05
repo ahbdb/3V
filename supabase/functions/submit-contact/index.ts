@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+import { Resend } from "npm:resend@4.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -7,6 +8,7 @@ const corsHeaders = {
 };
 
 const RECIPIENT_EMAIL = 'voieveritevie3v@gmail.com';
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -63,7 +65,41 @@ serve(async (req) => {
     }
 
     console.log(`Contact message submitted successfully: ${data.id}`);
-    console.log(`Message should be sent to: ${RECIPIENT_EMAIL}`);
+
+    // Send email notification via Resend
+    try {
+      const typeLabels: Record<string, string> = {
+        question: 'Question',
+        prayer: 'Demande de prière',
+        testimony: 'Témoignage',
+        suggestion: 'Suggestion',
+        other: 'Autre'
+      };
+
+      const emailResult = await resend.emails.send({
+        from: 'Voie Vérité Vie <noreply@resend.dev>',
+        to: [RECIPIENT_EMAIL],
+        subject: `[3V] ${typeLabels[type] || type}: ${subject || 'Nouveau message'}`,
+        html: `
+          <h2>Nouveau message de contact</h2>
+          <p><strong>De:</strong> ${name} (${email})</p>
+          <p><strong>Type:</strong> ${typeLabels[type] || type}</p>
+          <p><strong>Sujet:</strong> ${subject || 'Non spécifié'}</p>
+          <hr/>
+          <p><strong>Message:</strong></p>
+          <p>${message.replace(/\n/g, '<br/>')}</p>
+          <hr/>
+          <p style="color: #666; font-size: 12px;">
+            Message envoyé depuis le formulaire de contact de Voie Vérité Vie
+          </p>
+        `,
+      });
+
+      console.log('Email sent successfully:', emailResult);
+    } catch (emailError) {
+      console.error('Failed to send email notification:', emailError);
+      // Don't fail the request if email fails - message is already saved in DB
+    }
 
     return new Response(
       JSON.stringify({ 

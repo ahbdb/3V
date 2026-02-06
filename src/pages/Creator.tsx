@@ -17,10 +17,7 @@ const Creator = memo(() => {
     title: 'Fondateur & Promoteur de VOIE, VÉRITÉ, VIE (3V)',
     birthDate: '14 septembre 2001',
     birthPlace: 'Fossong-Wentcheng, Cameroun',
-    email: 'ahdybau@gmail.com',
-    phones: ['+39 351 343 0349', '+237 698 95 25 26'],
-    address: 'Università della Calabria, Italie',
-    bio: `Jeune Entrepreneur; enseignant; Concepteur Designer; Community Manager; Développeur d'applications; Formateur... 
+    bio: `Jeune Entrepreneur; enseignant; Concepteur Designer; Community Manager; Développeur d'applications; Formateur...
     sont les différentes casquettes qui définissent ma modeste personne dans le domaine Informatique. 
     Passionné par la technologie et la foi catholique, j'ai créé l'application 3V pour aider les jeunes à découvrir 
     et approfondir leur foi à travers une lecture structurée de la Bible. Actuellement étudiant en Intelligence Artificielle en Italie.`,
@@ -138,11 +135,9 @@ const Creator = memo(() => {
     },
     "address": {
       "@type": "PostalAddress",
-      "addressLocality": "Douala",
+      "addressLocality": "Cameroun",
       "addressCountry": "Cameroon"
     },
-    "email": founder.email,
-    "telephone": founder.phones[0],
     "sameAs": [
       founder.socialLinks.youtube,
     ],
@@ -206,16 +201,6 @@ const Creator = memo(() => {
                     <MapPin className="w-4 h-4 mr-2" />
                     {founder.birthPlace}
                   </Badge>
-                </div>
-                <div className="flex flex-wrap gap-3 justify-center">
-                  <a href={`mailto:${founder.email}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-                    <Mail className="w-5 h-5" /> {founder.email}
-                  </a>
-                  {founder.phones.map((phone, i) => (
-                    <a key={i} href={`tel:${phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-                      <Phone className="w-5 h-5" /> {phone}
-                    </a>
-                  ))}
                 </div>
               </div>
             </div>

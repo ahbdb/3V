@@ -28,7 +28,7 @@ serve(async (req) => {
     };
 
     const systemPrompt = `Tu es un expert en théologie catholique et en études bibliques. Tu génères des quiz éducatifs sur la Bible.
-Tu dois créer exactement 25 questions au total: 15 questions à choix multiples et 10 questions à réponse ouverte.
+Tu dois créer exactement 20 questions au total: 15 questions à choix multiples et 5 questions à réponse ouverte COURTES.
 Les questions doivent porter sur le contenu spécifique des livres et chapitres mentionnés.
 ${difficultyInstructions[difficulty as keyof typeof difficultyInstructions] || difficultyInstructions.easy}
 
@@ -37,6 +37,7 @@ IMPORTANT pour les questions:
 - Pose des questions sur les personnages, lieux, événements
 - Inclus des questions d'interprétation et d'exégèse
 - Les questions doivent être variées et couvrir tout le passage
+- Les questions ouvertes doivent être COURTES et appeler des réponses de 2-3 phrases maximum
 
 Réponds UNIQUEMENT en JSON valide, sans commentaires ni texte supplémentaire.`;
 
@@ -54,14 +55,14 @@ Format JSON requis:
   ],
   "openEnded": [
     {
-      "question": "La question ouverte demandant réflexion ou explication",
-      "keyPoints": ["Point clé 1", "Point clé 2", "Point clé 3"],
-      "sampleAnswer": "Une réponse complète et détaillée attendue"
+      "question": "Question courte demandant une réflexion brève",
+      "keyPoints": ["Point clé 1", "Point clé 2"],
+      "sampleAnswer": "Réponse attendue en 2-3 phrases"
     }
   ]
 }
 
-Génère exactement 15 questions à choix multiples et 10 questions à réponse ouverte.`;
+Génère exactement 15 questions à choix multiples et 5 questions à réponse ouverte courtes.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

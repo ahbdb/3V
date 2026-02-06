@@ -20,6 +20,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { NotificationBell } from './NotificationBell';
 import logo3v from '@/assets/logo-3v.png';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -129,6 +130,9 @@ const Navigation = () => {
 
           {/* Actions Desktop */}
           <div className="hidden lg:flex items-center space-x-2">
+            {/* Notification Bell */}
+            <NotificationBell />
+            
             {/* Install button */}
             <Button
               onClick={handleInstall}

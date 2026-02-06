@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, MapPin, Clock, Search, CheckCircle, CalendarRange } from 'lucide-react';
+import { Calendar, MapPin, Clock, Search, CheckCircle, CalendarRange, User } from 'lucide-react';
 import ActivityRegistrationModal from '@/components/ActivityRegistrationModal';
 import { supabase } from '@/integrations/supabase/client';
 import activityConference from '@/assets/activity-conference.jpg';
@@ -219,6 +219,15 @@ const Activities = () => {
             </div>
           </div>
           
+          {/* Nombre d'inscrits */}
+          <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
+            <User className="w-4 h-4 text-primary" />
+            <span>
+              {registrationCounts[activity.id] || 0} inscrit{(registrationCounts[activity.id] || 0) > 1 ? 's' : ''} 
+              {activity.max_participants > 0 && ` / ${activity.max_participants} places`}
+            </span>
+          </div>
+          
           <div className="flex items-center justify-between">
             <span className="text-lg font-semibold text-primary">
               {activity.price}
@@ -228,8 +237,11 @@ const Activities = () => {
                 size="sm" 
                 className="divine-glow"
                 onClick={() => handleRegister(activity)}
+                disabled={activity.max_participants > 0 && (registrationCounts[activity.id] || 0) >= activity.max_participants}
               >
-                S'inscrire
+                {activity.max_participants > 0 && (registrationCounts[activity.id] || 0) >= activity.max_participants 
+                  ? 'Complet' 
+                  : "S'inscrire"}
               </Button>
             ) : (
               <Badge variant="outline" className="text-muted-foreground">

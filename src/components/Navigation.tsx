@@ -235,11 +235,11 @@ const Navigation = () => {
                     <div key={cat.id} className="border-b border-border/30 pb-4 last:border-0">
                       <button
                         onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
-                        className="w-full flex items-center justify-between px-0 py-2 text-sm font-bold text-primary uppercase tracking-wider hover:opacity-80 transition-opacity"
+                        className="w-full flex items-center px-0 py-2 text-sm font-bold text-primary uppercase tracking-wider hover:opacity-80 transition-opacity text-left"
                       >
                         <span>{cat.title}</span>
                         <ChevronDown 
-                          className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                          className={`w-4 h-4 transition-transform duration-200 ml-auto flex-shrink-0 ${isExpanded ? 'rotate-180' : ''}`}
                         />
                       </button>
                       {isExpanded && (

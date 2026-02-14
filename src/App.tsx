@@ -19,6 +19,7 @@ import Install from "./pages/Install";
 import Auth from "./pages/Auth";
 import AIChat from "./pages/AIChat";
 import PrayerForum from "./pages/PrayerForum";
+import Careme2026 from "./pages/Careme2026";
 import Admin from "./pages/Admin";
 import AdminReadings from "./pages/admin/AdminReadings";
 import AdminPrayers from "./pages/admin/AdminPrayers";
@@ -67,6 +68,7 @@ const App = () => {
               <Route path="/auth" element={<Auth />} />
               <Route path="/ai-chat" element={<AIChat />} />
               <Route path="/prayer-forum" element={<PrayerForum />} />
+              <Route path="/careme-2026" element={<Careme2026 />} />
               <Route path="/createur" element={<Creator />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/home" element={<AdminHome />} />

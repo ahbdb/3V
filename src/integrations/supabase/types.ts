@@ -597,6 +597,33 @@ export type Database = {
           },
         ]
       }
+      user_program_progress: {
+        Row: {
+          created_at: string | null
+          id: string
+          program_key: string
+          date: string
+          user_id: string
+          metadata: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          program_key: string
+          date: string
+          user_id: string
+          metadata?: Json | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          program_key?: string
+          date?: string
+          user_id?: string
+          metadata?: Json | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

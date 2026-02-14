@@ -226,16 +226,16 @@ const Navigation = () => {
             </SheetTrigger>
             <SheetContent side="right" className="w-[30%] min-w-[250px] sm:w-[30%]">
               <div className="flex flex-col h-full py-6">
-                <div className="space-y-2 flex-1 overflow-y-auto">
+                <div className="space-y-4 flex-1 overflow-y-auto">
                 {siteLinks.map((cat) => {
                   const visibleItems = cat.items.filter((i) => i.showInNav !== false);
                   const isExpanded = expandedCategory === cat.id;
                   
                   return (
-                    <div key={cat.id}>
+                    <div key={cat.id} className="border-b border-border/30 pb-4 last:border-0">
                       <button
                         onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
-                        className="w-full flex items-center justify-between px-3 py-2 text-sm font-bold text-primary uppercase tracking-wider hover:bg-muted/50 rounded-md transition-colors"
+                        className="w-full flex items-center justify-between px-0 py-2 text-sm font-bold text-primary uppercase tracking-wider hover:opacity-80 transition-opacity"
                       >
                         <span>{cat.title}</span>
                         <ChevronDown 
@@ -243,17 +243,17 @@ const Navigation = () => {
                         />
                       </button>
                       {isExpanded && (
-                        <div className="space-y-1 ml-2 mt-1">
+                        <div className="space-y-1 mt-2">
                           {visibleItems.map((item) => {
                             const Icon = item.icon ? ICONS[item.icon as string] : undefined;
                             return (
                               <Link
                                 key={item.name}
                                 to={item.href}
-                                className="flex items-center space-x-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors"
+                                className="flex items-center space-x-3 py-2 px-0 rounded-none hover:opacity-80 transition-opacity"
                                 onClick={() => setIsMenuOpen(false)}
                               >
-                                {Icon && <Icon className="w-4 h-4 text-primary" />}
+                                {Icon && <Icon className="w-4 h-4 text-primary flex-shrink-0" />}
                                 <span className="text-sm font-medium">{item.name}</span>
                               </Link>
                             );

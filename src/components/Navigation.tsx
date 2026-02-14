@@ -15,7 +15,8 @@ import {
   Bot,
   Heart,
   Shield,
-  Download
+  Download,
+  ChevronDown
 } from 'lucide-react';
 
 const ICONS: Record<string, any> = {
@@ -45,6 +46,7 @@ interface BeforeInstallPromptEvent extends Event {
 const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstallable, setIsInstallable] = useState(false);
   const { user, signOut } = useAuth();
@@ -224,30 +226,43 @@ const Navigation = () => {
             </SheetTrigger>
             <SheetContent side="right" className="w-[30%] min-w-[250px] sm:w-[30%]">
               <div className="flex flex-col h-full py-6">
-                <div className="space-y-6 flex-1">
-                {siteLinks.map((cat) => (
-                  <div key={cat.id}>
-                    <div className="px-3 mb-3 text-sm font-bold text-primary uppercase tracking-wider">
-                      {cat.title}
+                <div className="space-y-2 flex-1 overflow-y-auto">
+                {siteLinks.map((cat) => {
+                  const visibleItems = cat.items.filter((i) => i.showInNav !== false);
+                  const isExpanded = expandedCategory === cat.id;
+                  
+                  return (
+                    <div key={cat.id}>
+                      <button
+                        onClick={() => setExpandedCategory(isExpanded ? null : cat.id)}
+                        className="w-full flex items-center justify-between px-3 py-2 text-sm font-bold text-primary uppercase tracking-wider hover:bg-muted/50 rounded-md transition-colors"
+                      >
+                        <span>{cat.title}</span>
+                        <ChevronDown 
+                          className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                      {isExpanded && (
+                        <div className="space-y-1 ml-2 mt-1">
+                          {visibleItems.map((item) => {
+                            const Icon = item.icon ? ICONS[item.icon as string] : undefined;
+                            return (
+                              <Link
+                                key={item.name}
+                                to={item.href}
+                                className="flex items-center space-x-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors"
+                                onClick={() => setIsMenuOpen(false)}
+                              >
+                                {Icon && <Icon className="w-4 h-4 text-primary" />}
+                                <span className="text-sm font-medium">{item.name}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                    {cat.items
-                      .filter((i) => i.showInNav !== false)
-                      .map((item) => {
-                        const Icon = item.icon ? ICONS[item.icon as string] : undefined;
-                        return (
-                          <Link
-                            key={item.name}
-                            to={item.href}
-                            className="flex items-center space-x-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors"
-                            onClick={() => setIsMenuOpen(false)}
-                          >
-                            {Icon && <Icon className="w-4 h-4 text-primary" />}
-                            <span className="text-sm font-medium">{item.name}</span>
-                          </Link>
-                        );
-                      })}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
                 <div className="border-t border-border/50 pt-4 space-y-2">
                   {/* Install button mobile */}

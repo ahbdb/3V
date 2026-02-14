@@ -28,6 +28,7 @@ export const siteLinks: SiteCategory[] = [
     items: [
       { name: 'Lecture Biblique', href: '/biblical-reading', icon: 'BookOpen' },
       { name: 'Forum Prière', href: '/prayer-forum', icon: 'Heart' },
+      { name: 'Carême 2026', href: '/careme-2026', icon: 'Cross' },
     ],
   },
   {

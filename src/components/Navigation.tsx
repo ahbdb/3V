@@ -17,7 +17,21 @@ import {
   Shield,
   Download
 } from 'lucide-react';
+
+const ICONS: Record<string, any> = {
+  Cross,
+  BookOpen,
+  User,
+  Calendar,
+  Heart,
+  Camera,
+  HelpCircle,
+  Mail,
+  Download,
+  Bot,
+};
 import { useAuth } from '@/hooks/useAuth';
+import siteLinks from '@/data/site-links';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { NotificationBell } from './NotificationBell';
@@ -87,17 +101,10 @@ const Navigation = () => {
     navigate('/');
   };
 
-  const navItems = [
-    { name: 'Accueil', href: '/', icon: Cross },
-    { name: 'À propos', href: '/about', icon: BookOpen },
-    { name: 'Créateur', href: '/createur', icon: User },
-    { name: 'Activités', href: '/activities', icon: Calendar },
-    { name: 'Lecture Biblique', href: '/biblical-reading', icon: BookOpen },
-    { name: 'Forum Prière', href: '/prayer-forum', icon: Heart },
-    { name: 'Galerie', href: '/gallery', icon: Camera },
-    { name: 'FAQ', href: '/faq', icon: HelpCircle },
-    { name: 'Contacts', href: '/contacts', icon: Mail },
-  ];
+  // Nav items are sourced from a central `siteLinks` file so categories and sitemap stay in sync
+  // Flatten categories and only keep links intended for the navigation UI
+  const flatLinks = siteLinks.flatMap((c) => c.items);
+  const navItems = flatLinks.filter((i) => i.showInNav !== false);
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border/50">
@@ -116,23 +123,42 @@ const Navigation = () => {
           </Link>
 
           {/* Navigation Desktop */}
-          <div className="hidden lg:flex items-center space-x-6">
-            {navItems.slice(0, 7).map((item) => (
-              <Link
-                key={item.name}
-                to={item.href}
-                className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors duration-200 hover:scale-105"
-              >
-                {item.name}
-              </Link>
-            ))}
+          <div className="hidden lg:flex items-center space-x-1">
+            {siteLinks.map((category) => {
+              const visibleItems = category.items.filter((i) => i.showInNav !== false);
+              return (
+                <div key={category.id} className="group relative">
+                  <button className="px-3 py-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors duration-150 rounded-md hover:bg-muted/50">
+                    {category.title}
+                  </button>
+                  {/* Dropdown */}
+                  <div className="absolute left-0 mt-0 w-48 bg-background border border-border/50 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-out origin-top-left z-50">
+                    <div className="py-2">
+                      {visibleItems.map((item) => {
+                        const Icon = item.icon ? ICONS[item.icon as string] : undefined;
+                        return (
+                          <Link
+                            key={item.name}
+                            to={item.href}
+                            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-muted/50 transition-colors duration-150"
+                          >
+                            {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+                            <span>{item.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {/* Actions Desktop */}
           <div className="hidden lg:flex items-center space-x-2">
             {/* Notification Bell */}
             <NotificationBell />
-            
+
             {/* Install button */}
             <Button
               onClick={handleInstall}
@@ -157,15 +183,6 @@ const Navigation = () => {
                     Admin
                   </Button>
                 )}
-                <Button
-                  onClick={() => navigate('/ai-chat')}
-                  variant="ghost"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <Bot className="w-4 h-4" />
-                  Assistant IA
-                </Button>
                 <Button
                   onClick={handleSignOut}
                   variant="outline"
@@ -207,22 +224,31 @@ const Navigation = () => {
             </SheetTrigger>
             <SheetContent side="right" className="w-[30%] min-w-[250px] sm:w-[30%]">
               <div className="flex flex-col h-full py-6">
-                <div className="space-y-4 flex-1">
-                  {navItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.name}
-                        to={item.href}
-                        className="flex items-center space-x-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        <Icon className="w-4 h-4 text-primary" />
-                        <span className="text-sm font-medium">{item.name}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
+                <div className="space-y-6 flex-1">
+                {siteLinks.map((cat) => (
+                  <div key={cat.id}>
+                    <div className="px-3 mb-3 text-sm font-bold text-primary uppercase tracking-wider">
+                      {cat.title}
+                    </div>
+                    {cat.items
+                      .filter((i) => i.showInNav !== false)
+                      .map((item) => {
+                        const Icon = item.icon ? ICONS[item.icon as string] : undefined;
+                        return (
+                          <Link
+                            key={item.name}
+                            to={item.href}
+                            className="flex items-center space-x-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors"
+                            onClick={() => setIsMenuOpen(false)}
+                          >
+                            {Icon && <Icon className="w-4 h-4 text-primary" />}
+                            <span className="text-sm font-medium">{item.name}</span>
+                          </Link>
+                        );
+                      })}
+                  </div>
+                ))}
+              </div>
                 <div className="border-t border-border/50 pt-4 space-y-2">
                   {/* Install button mobile */}
                   <Button
@@ -252,17 +278,6 @@ const Navigation = () => {
                           Admin
                         </Button>
                       )}
-                      <Button
-                        onClick={() => {
-                          navigate('/ai-chat');
-                          setIsMenuOpen(false);
-                        }}
-                        variant="ghost"
-                        className="w-full justify-start"
-                      >
-                        <Bot className="w-4 h-4 mr-2" />
-                        Assistant IA
-                      </Button>
                       <Button
                         onClick={() => {
                           handleSignOut();

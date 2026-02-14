@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import { siteLinks } from './src/data/site-links';
 import { VitePWA } from 'vite-plugin-pwa';
 
 function buildSitemapXml(baseUrl: string, paths: string[]) {
@@ -36,18 +37,8 @@ function sitemapPlugin(): Plugin {
     generateBundle(this: any) {
       // Public pages only (exclude /admin, /auth)
       const baseUrl = "https://voie-verite-vie.org";
-      const paths = [
-        "/",
-        "/about",
-        "/createur",
-        "/activities",
-        "/biblical-reading",
-        "/prayer-forum",
-        "/gallery",
-        "/faq",
-        "/contact",
-        "/install",
-      ];
+      // Build sitemap paths from central `siteLinks` to keep navigation + sitemap in sync
+      const paths = Array.from(new Set(siteLinks.flatMap((c) => c.items.map((i) => i.href))));
 
       const xml = buildSitemapXml(baseUrl, paths);
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: xml });
